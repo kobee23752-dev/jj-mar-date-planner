@@ -207,7 +207,6 @@ h3{font-size:18px;margin:28px 0 12px}
       <div>
         <p class="days">在一起第 <b id="dn"></b> 天</p>
         <p class="since">2026.11.15（民國 115 年）開始</p>
-        <p class="next" id="next"></p>
       </div>
     </div>
     <div class="homegrid">
@@ -743,12 +742,7 @@ let assets=null;
 (function(){
   const since=new Date(2026,10,15),n=Math.round((T0-since)/864e5)+1;
   $('#dn').textContent=n>0?n:0;
-  const ms=[50,100,200,300,365,500,730,1000,1095].filter(x=>x>n);
-  if(n<1){$('#next').textContent='還沒開始呢';return}
-  const t=ms[0];if(!t)return;
-  const d=new Date(since);d.setDate(since.getDate()+t-1);
-  const lbl=t===365?'一週年':t===730?'兩週年':t===1095?'三週年':`第 ${t} 天`;
-  $('#next').textContent=`再 ${t-n} 天就是${lbl}（${d.getMonth()+1}/${d.getDate()}）`;
+  if(n<1)$('#dn').textContent=0;
 })();
 function showPhoto(src){const im=$('#pimg');im.src=src;im.hidden=false;$('#ph').hidden=true;$('#pbtnT').textContent='換合照'}
 try{const p=localStorage.getItem(KEY+'.photo');if(p&&p.startsWith('data:image/'))showPhoto(p)}catch(e){}
