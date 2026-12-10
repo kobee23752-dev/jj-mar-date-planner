@@ -167,7 +167,7 @@ h3{font-size:18px;margin:28px 0 12px}
 .overlay .box{background:var(--card);border-radius:22px;padding:28px 24px;max-width:360px;width:100%;text-align:center;display:grid;gap:16px}
 .overlay .box p{margin:0;font-size:20px;font-weight:900}
 @media(max-width:600px){
-  .tabs{position:sticky;top:0;justify-content:space-around;padding:6px}
+  .tabs{position:sticky;top:0;justify-content:space-around;padding:calc(6px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) 6px calc(6px + env(safe-area-inset-left))}
   .tabs .brand{display:none}.tabs button{flex:1;padding:8px 4px}
   body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
   .homegrid{grid-template-columns:minmax(0,1fr)}
