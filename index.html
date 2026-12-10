@@ -200,16 +200,30 @@ h3{font-size:18px;margin:28px 0 12px}
 /* 時間刻度固定、每兩小時格線 */
 [data-view=free] .axis{position:sticky;top:65px;z-index:4;background:var(--bg);padding:8px 0 4px;margin-bottom:0;box-shadow:0 6px 8px -8px rgba(60,30,40,.35)}
 .gl{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,light-dark(rgba(80,50,60,.13),rgba(255,255,255,.12)) 0 1px,transparent 1px calc(200% / var(--h)))}
+
+/* 大事記 */
+.mform{display:grid;grid-template-columns:auto minmax(0,2fr) minmax(0,2fr) auto;gap:10px;margin:16px 0 4px}
+.mform input{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-height:44px}
+.tl{position:relative;margin:8px 0 0 8px;padding-left:22px;border-left:3px solid var(--line)}
+.mi{position:relative;margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:3px}
+.mi::before{content:"";position:absolute;left:-32px;top:16px;width:14px;height:14px;border-radius:50%;background:var(--wish);border:3px solid var(--bg)}
+.mi .md{font-size:14px;font-weight:700;color:var(--wish)}
+.mi .mt{font-size:19px;font-weight:900}
+.mi .l{font-size:14px;color:var(--mut)}
+.mi a{color:var(--a)}
+.ym{font-size:15px;font-weight:700;color:var(--mut);margin:18px 0 8px -22px;padding-left:0}
+@media(max-width:600px){.mform{grid-template-columns:1fr}.tabs{gap:2px;padding-left:4px;padding-right:4px}.tabs button{flex:1 1 0;min-width:0;padding:8px 2px;font-size:14px;white-space:nowrap;letter-spacing:-.02em}html[lang=en] .tabs button{font-size:12px}}
 </style>
 </head>
 <body>
 <nav class="tabs" aria-label="分頁">
   <span class="brand">JJ <i>&amp;</i> Mar</span>
-  <button type="button" data-tab="home">我們</button>
-  <button type="button" data-tab="cal">行事曆</button>
-  <button type="button" data-tab="free">空檔</button>
-  <button type="button" data-tab="wish">許願池</button>
-  <button type="button" data-tab="set">設定</button>
+  <button type="button" data-tab="home" data-en="Us">我們</button>
+  <button type="button" data-tab="cal" data-en="Calendar">行事曆</button>
+  <button type="button" data-tab="free" data-en="Free time">空檔</button>
+  <button type="button" data-tab="wish" data-en="Wishes">許願池</button>
+  <button type="button" data-tab="memo" data-en="Moments">大事記</button>
+  <button type="button" data-tab="set" data-en="Settings">設定</button>
 </nav>
 
 <main class="wrap">
@@ -217,18 +231,18 @@ h3{font-size:18px;margin:28px 0 12px}
     <div class="hero">
       <figure class="photo">
         <img id="pimg" alt="JJ 和 Mar 的合照" hidden>
-        <div class="ph" id="ph">點右上角「放合照」，選一張你們的照片</div>
+        <div class="ph" id="ph" data-en="Tap “Add photo” at the top right to pick a photo of you two">點右上角「放合照」，選一張你們的照片</div>
         <label class="pbtn" id="pbtn"><span id="pbtnT">放合照</span><input type="file" id="pfile" accept="image/*"></label>
         <figcaption>JJ ♡ Mar</figcaption>
       </figure>
       <div>
-        <p class="days">在一起第 <b id="dn"></b> 天</p>
-        <p class="since">2026.11.15（民國 115 年）開始</p>
+        <p class="days" id="days0"></p>
+        <p class="since" data-en="Together since Nov 15, 2026">2026.11.15（民國 115 年）開始</p>
       </div>
     </div>
     <div class="homegrid">
-      <div class="panel"><h2>接下來的約會</h2><div id="homeDates"></div></div>
-      <div class="panel"><h2>最近的共同空檔</h2><div id="homeFree"></div></div>
+      <div class="panel"><h2 data-en="Upcoming dates">接下來的約會</h2><div id="homeDates"></div></div>
+      <div class="panel"><h2 data-en="Next free time together">最近的共同空檔</h2><div id="homeFree"></div></div>
     </div>
   </section>
 
@@ -242,54 +256,59 @@ h3{font-size:18px;margin:28px 0 12px}
 
   <section class="view" data-view="free" hidden>
     <div class="vhead"><h2 class="big" id="big"></h2></div>
-    <p class="setsum"><span id="setSum"></span> <button class="linkbtn" type="button" data-go="set">調整</button></p>
+    <p class="setsum"><span id="setSum"></span> <button class="linkbtn" type="button" data-go="set" data-en="Change">調整</button></p>
     <div class="legend" id="legend"></div>
     <p class="note" id="note"></p>
     <div class="axis"><div></div><div></div><div class="ticks" id="ticks"></div></div>
     <div class="grid" id="grid"></div>
-    <div class="head2"><h2>空檔清單</h2><button class="btn" id="copy" type="button">複製傳給對方</button></div>
+    <div class="head2"><h2 data-en="Free time list">空檔清單</h2><button class="btn" id="copy" type="button" data-en="Copy to send">複製傳給對方</button></div>
     <div class="cards" id="list"></div>
   </section>
 
   <section class="view" data-view="wish" hidden>
     <div class="wishes" id="wishes">
-      <h2 class="big">約會許願池</h2>
+      <h2 class="big" data-en="Date wishlist">約會許願池</h2>
       <form class="wform" id="wf">
-        <input id="wt" placeholder="想去哪裡、想做什麼" maxlength="60" aria-label="願望" required>
-        <input id="wn" placeholder="地點、備註或網址（選填）" maxlength="200" aria-label="備註">
-        <button class="btn pink" type="submit">許願</button>
+        <input id="wt" data-en-ph="Where to go, what to do" placeholder="想去哪裡、想做什麼" maxlength="60" aria-label="願望" required>
+        <input id="wn" data-en-ph="Place, note or link (optional)" placeholder="地點、備註或網址（選填）" maxlength="200" aria-label="備註">
+        <button class="btn pink" type="submit" data-en="Make a wish">許願</button>
       </form>
       <div id="wl"></div>
     </div>
   </section>
 
+  <section class="view" data-view="memo" hidden>
+    <h2 class="big" data-en="Our moments">我們的大事記</h2>
+    <form class="mform" id="mf">
+      <input type="date" id="md" aria-label="日期" required>
+      <input id="mt" data-en-ph="Where we went, what we did" placeholder="去了哪裡、做了什麼" maxlength="60" aria-label="地點" required>
+      <input id="mn" data-en-ph="Note or link (optional)" placeholder="備註或網址（選填）" maxlength="200" aria-label="備註">
+      <button class="btn pink" type="submit" data-en="Add">記下來</button>
+    </form>
+    <div id="ml"></div>
+  </section>
+
   <section class="view" data-view="set" hidden>
-    <h2 class="big">設定</h2>
-    <p class="mode" id="mode">連線中…</p>
-    <h3>日曆</h3>
-    <div class="people" id="people"></div>
-    <h3>什麼時候可以約</h3>
+    <h2 class="big" data-en="Settings">設定</h2>
+    <h3 data-en="Language">語言</h3>
+    <div class="seg" id="langSeg" role="group" aria-label="Language"><button type="button" data-lang="zh">中文</button><button type="button" data-lang="en">English</button></div>
+    <h3 data-en="When can we meet">什麼時候可以約</h3>
     <div class="controls">
-      <div class="ctl">從哪天開始<input type="date" id="from"></div>
-      <div class="ctl">往後看
-        <select id="days"><option value="7">7 天</option><option value="14">14 天</option><option value="30">30 天</option><option value="60">60 天</option></select></div>
-      <div class="ctl">平日<div class="row"><input type="time" id="wd1" step="900"> 到 <input type="time" id="wd2" step="900"></div></div>
-      <div class="ctl">週末<div class="row"><input type="time" id="we1" step="900"> 到 <input type="time" id="we2" step="900"></div></div>
-      <div class="ctl">至少要
-        <select id="min"><option value="60">1 小時</option><option value="90">1.5 小時</option><option value="120">2 小時</option><option value="180">3 小時</option><option value="240">4 小時</option></select></div>
-      <div class="ctl">行程前後留
-        <select id="buf"><option value="0">不用留</option><option value="15">15 分鐘</option><option value="30">30 分鐘</option><option value="60">1 小時</option></select></div>
-      <div class="ctl"><label class="inline"><input type="checkbox" id="allday"> 全天行程算忙碌</label></div>
+      <div class="ctl"><span data-en="Start from">從哪天開始</span><input type="date" id="from"></div>
+      <div class="ctl"><span data-en="Look ahead">往後看</span>
+        <select id="days"><option value="7" data-en="7 days">7 天</option><option value="14" data-en="14 days">14 天</option><option value="30" data-en="30 days">30 天</option><option value="60" data-en="60 days">60 天</option></select></div>
+      <div class="ctl"><span data-en="Weekdays">平日</span><div class="row"><input type="time" id="wd1" step="900"> <span data-en="to">到</span> <input type="time" id="wd2" step="900"></div></div>
+      <div class="ctl"><span data-en="Weekends">週末</span><div class="row"><input type="time" id="we1" step="900"> <span data-en="to">到</span> <input type="time" id="we2" step="900"></div></div>
+      <div class="ctl"><span data-en="At least">至少要</span>
+        <select id="min"><option value="60" data-en="1 hour">1 小時</option><option value="90" data-en="1.5 hours">1.5 小時</option><option value="120" data-en="2 hours">2 小時</option><option value="180" data-en="3 hours">3 小時</option><option value="240" data-en="4 hours">4 小時</option></select></div>
+      <div class="ctl"><span data-en="Gap around plans">行程前後留</span>
+        <select id="buf"><option value="0" data-en="None">不用留</option><option value="15" data-en="15 min">15 分鐘</option><option value="30" data-en="30 min">30 分鐘</option><option value="60" data-en="1 hour">1 小時</option></select></div>
+      <div class="ctl"><label class="inline"><input type="checkbox" id="allday"> <span data-en="All-day events count as busy">全天行程算忙碌</span></label></div>
     </div>
-    <details>
-      <summary>沒有綁定時，怎麼手動上傳日曆？</summary>
-      <ol>
-        <li>用電腦打開 Google 日曆網頁版 → 齒輪「設定」→「匯入／匯出」→「匯出」。</li>
-        <li>下載的 .zip 整包丟進上面自己的框框，不用解壓縮。</li>
-      </ol>
-      <p>標記為「空閒」或已取消的行程不算忙碌。結束時間填 00:00 代表到午夜。</p>
-    </details>
-    <p class="foot">時間以這台裝置的時區顯示（<span id="tzname"></span>）。</p>
+    <h3 data-en="Calendars">日曆</h3>
+    <div class="people" id="people"></div>
+    <p class="mode" id="mode">連線中…</p>
+    <p class="foot"><span data-en="Times are shown in this device’s time zone">時間以這台裝置的時區顯示</span>（<span id="tzname"></span>）</p>
   </section>
 </main>
 <div class="toast" id="toast" role="status"></div>
@@ -302,7 +321,12 @@ h3{font-size:18px;margin:28px 0 12px}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
-const WD=['日','一','二','三','四','五','六'];
+const KEY0='datefinder.v1';
+let lang='zh';try{lang=localStorage.getItem(KEY0+'.lang')==='en'?'en':'zh'}catch(e){}
+const T=(zh,en)=>lang==='en'?en:zh;
+const WDZ=['日','一','二','三','四','五','六'],WDE=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const wd=i=>T(WDZ,WDE)[i];
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const COL=['var(--a)','var(--b)'];
 const KEY='datefinder.v1';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -447,6 +471,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,names}))}catch(e)
 const seats=[demoSeat(0),demoSeat(1)];seats[0].name=names[0];seats[1].name=names[1];
 let db=null,myId=null,shared=false,canWrite=true,WISH=[],freshMine=false;
 try{WISH=JSON.parse(localStorage.getItem(KEY+'.w')||'[]')}catch(e){}
+let MEMO=[];try{MEMO=JSON.parse(localStorage.getItem(KEY+'.m')||'[]')}catch(e){}
 
 /* ---------- 讀檔 ---------- */
 async function readFiles(i,files){
@@ -454,23 +479,23 @@ async function readFiles(i,files){
   for(const f of files){
     try{
       if(/\.zip$/i.test(f.name)){
-        if(!window.JSZip){toast('壓縮檔讀取元件沒載入，請先解壓縮再丟 .ics');continue}
+        if(!window.JSZip){toast(T('壓縮檔讀取元件沒載入，請先解壓縮再丟 .ics','Zip reader did not load. Unzip first and drop the .ics file.'));continue}
         const z=await JSZip.loadAsync(f);
         for(const name of Object.keys(z.files)){if(/\.ics$/i.test(name)&&!z.files[name].dir){raw=raw.concat(parseICS(await z.files[name].async('string')));n++}}
       }else{const txt=await f.text();if(!/BEGIN:VCALENDAR/i.test(txt)){bad++;continue}raw=raw.concat(parseICS(txt));n++}
     }catch(e){bad++}
   }
-  if(n===0){toast('沒有讀到日曆檔，請確認是 .ics 或 Google 匯出的 .zip');return}
+  if(n===0){toast(T('沒有讀到日曆檔，請確認是 .ics 或 Google 匯出的 .zip','No calendar found. Use an .ics file or the .zip exported from Google.'));return}
   const st=seats[i];st.items=toItems(raw,H0,H1);st.files=n;st.demo=false;st.waiting=false;
-  if(bad)toast(bad+' 個檔案無法讀取，已略過');
+  if(bad)toast(T(bad+' 個檔案無法讀取，已略過','Skipped '+bad+' unreadable file(s)'));
   if(shared&&i===0){freshMine=true;await saveMine()}
   renderPeople();compute();
 }
 async function saveMine(){
   const st=seats[0];if(st.demo)return;
   try{await db.collection('cals').doc(myId).set({name:st.name,at:Date.now(),files:st.files,share:true,
-    items:st.items.map(x=>({s:x.s,e:x.e,t:x.t||'',a:x.a}))});toast('已存好，對方打開頁面就看得到')}
-  catch(e){toast('沒有存成功，可能是沒有編輯權限')}
+    items:st.items.map(x=>({s:x.s,e:x.e,t:x.t||'',a:x.a}))});toast(T('已存好，對方打開頁面就看得到','Saved. Your partner will see it.'))}
+  catch(e){toast(T('沒有存成功，可能是沒有編輯權限','Could not save. You may not have edit access.'))}
 }
 
 /* ---------- 共用資料 ---------- */
@@ -498,15 +523,16 @@ function subscribe(){
     const other=mode==='fb'?docs.find(x=>x.id===PEOPLE.find(p=>p!==myId)):docs.filter(x=>x.id!==myId).sort((a,b)=>(b.at||0)-(a.at||0))[0];
     if(mode!=='fb'&&!mine&&other&&seats[0].name===other.name){seats[0].name=other.name==='JJ'?'Mar':'JJ';names[0]=seats[0].name;save()}
     if(mine){const st=seats[0];st.name=mine.name||st.name;st.files=mine.files||0;st.demo=false;st.at=mine.at;st.auto=!!mine.auto;if(!freshMine)st.items=(mine.items||[]).filter(Boolean).map(x=>({t:'',...x}))}
-    const otherName=mode==='fb'?PEOPLE.find(p=>p!==myId):'另一半';
+    const otherName=mode==='fb'?PEOPLE.find(p=>p!==myId):T('另一半','Partner');
     if(other)seats[1]={name:other.name||otherName,items:(other.items||[]).filter(Boolean).map(x=>({t:'',...x})),files:other.files||0,demo:false,at:other.at,share:other.share,auto:!!other.auto};
     else seats[1]={name:otherName,items:[],demo:false,waiting:true};
     renderPeople();compute();
-  },()=>toast('讀取共用日曆失敗'));
+  },()=>toast(T('讀取共用日曆失敗','Could not load the shared calendars')));
   db.doc('home/main').onSnapshot(s=>{const d=s.exists?s.data():null;if(!d)return;
     if(d.photoData&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d.photoData))showPhoto(d.photoData);
     else if(d.photo&&/^[\w-]+$/.test(d.photo))showPhoto('/_blob/'+d.photo)},()=>{});
-  db.collection('wishes').onSnapshot(snap=>{WISH=snap.docs.map(x=>({...x.data(),id:x.id}));renderWishes();render()},()=>toast('讀取許願池失敗'));
+  db.collection('memo').onSnapshot(snap=>{MEMO=snap.docs.map(x=>({...x.data(),id:x.id}));renderMemo()},()=>toast(T('讀取大事記失敗','Could not load moments')));
+  db.collection('wishes').onSnapshot(snap=>{WISH=snap.docs.map(x=>({...x.data(),id:x.id}));renderWishes();render()},()=>toast(T('讀取許願池失敗','Could not load the wishlist')));
 }
 function startFirebase(room){
   if(!window.firebase||!FB.databaseURL)return false;
@@ -524,10 +550,10 @@ function beMe(me){
 }
 function askWho(){
   const o=document.createElement('div');o.className='overlay';
-  o.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="選擇身分"><p>你是誰？</p><div style="display:flex;gap:12px;justify-content:center">${PEOPLE.map(p=>`<button class="btn${p==='Mar'?' pink':''}" type="button" data-me="${p}">我是 ${p}</button>`).join('')}</div><span class="l" style="color:var(--mut);font-size:14px">選一次就會記住</span></div>`;
+  o.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="${T('選擇身分','Who are you')}"><p>${T('你是誰？','Who are you?')}</p><div style="display:flex;gap:12px;justify-content:center">${PEOPLE.map(p=>`<button class="btn${p==='Mar'?' pink':''}" type="button" data-me="${p}">${T('我是 ','I am ')}${p}</button>`).join('')}</div><span class="l" style="color:var(--mut);font-size:14px">${T('選一次就會記住','You only choose once')}</span></div>`;
   document.body.appendChild(o);
   o.querySelectorAll('[data-me]').forEach(b=>b.addEventListener('click',()=>{o.remove();beMe(b.dataset.me)}));
-  $('#mode').textContent='共用連結：先選你是誰。';
+  $('#mode').textContent=T('共用連結：先選你是誰。','Shared link: choose who you are first.');
 }
 (async()=>{
   await 0;
@@ -546,41 +572,66 @@ function askWho(){
   }catch(e){setMode()}
 })();
 function setMode(){
-  const sw=mode==='fb'?` 你是 ${esc(myId)}，<button class="linkbtn" type="button" id="swMe">換人</button>`:'';
-  $('#mode').innerHTML=shared?(canWrite?'兩人共用中：你上傳的日曆、許願池和合照，對方打開同一個連結就看得到。'+sw:'你目前只能看，請對方把你的權限改成可以互動。')
-    :'目前是單機模式：資料只在這台裝置，兩份日曆都可以在這裡上傳。';
+  const sw=mode==='fb'?T(` 你是 ${esc(myId)}，`,` You are ${esc(myId)}. `)+`<button class="linkbtn" type="button" id="swMe">${T('換人','Switch')}</button>`:'';
+  $('#mode').innerHTML=shared?(canWrite?T('兩人共用中，日曆、許願池和合照兩個人都看得到。','Shared: you both see the calendars, wishes and photo.')+sw:T('你目前只能看，請對方把你的權限改成可以互動。','View only. Ask your partner for edit access.'))
+    :T('目前是單機模式：資料只在這台裝置，兩份日曆都可以在這裡上傳。','Offline mode: data stays on this device. Upload both calendars here.');
   const b=$('#swMe');if(b)b.addEventListener('click',()=>{try{localStorage.removeItem(KEY+'.me')}catch(e){}location.reload()});
 }
 async function wSet(w){
-  if(shared){try{await db.collection('wishes').doc(w.id).set(w)}catch(e){toast('沒有存成功，可能是沒有編輯權限')}return}
+  if(shared){try{await db.collection('wishes').doc(w.id).set(w)}catch(e){toast(T('沒有存成功，可能是沒有編輯權限','Could not save. You may not have edit access.'))}return}
   const i=WISH.findIndex(x=>x.id===w.id);if(i<0)WISH.push(w);else WISH[i]=w;wLocal();
 }
 async function wDel(id){
-  if(shared){try{await db.collection('wishes').doc(id).delete()}catch(e){toast('刪除失敗')}return}
+  if(shared){try{await db.collection('wishes').doc(id).delete()}catch(e){toast(T('刪除失敗','Could not delete'))}return}
   WISH=WISH.filter(x=>x.id!==id);wLocal();
+}
+async function mSet(m){
+  if(shared){try{await db.collection('memo').doc(m.id).set(m)}catch(e){toast(T('沒有存成功，可能是沒有編輯權限','Could not save. You may not have edit access.'))}return}
+  const i=MEMO.findIndex(x=>x.id===m.id);if(i<0)MEMO.push(m);else MEMO[i]=m;mLocal();
+}
+async function mDel(id){
+  if(shared){try{await db.collection('memo').doc(id).delete()}catch(e){toast(T('刪除失敗','Could not delete'))}return}
+  MEMO=MEMO.filter(x=>x.id!==id);mLocal();
+}
+function mLocal(){try{localStorage.setItem(KEY+'.m',JSON.stringify(MEMO))}catch(e){}renderMemo()}
+let confirmM=null;
+function renderMemo(){
+  const list=MEMO.filter(m=>m&&/^\d{4}-\d{2}-\d{2}$/.test(m.d||'')).sort((a,b)=>b.d.localeCompare(a.d)||(b.at||0)-(a.at||0));
+  if(!list.length){$('#ml').innerHTML=`<div class="empty" style="margin-top:12px">${T('還沒有紀錄。從第一次約會開始記吧。','Nothing yet. Start with your first date.')}</div>`;return}
+  let h='<div class="tl">',ym='';
+  for(const m of list){
+    const [y,mo,d]=m.d.split('-').map(Number),dt=new Date(y,mo-1,d),k=y+'-'+mo;
+    if(k!==ym){ym=k;h+=`<p class="ym">${T(`${y} 年 ${mo} 月`,`${MON[mo-1]} ${y}`)}</p>`}
+    const dn=Math.round((dt-new Date(2026,10,15))/864e5)+1;
+    h+=`<div class="mi"><div class="md">${T(`${mo}/${d}（${wd(dt.getDay())}）`,`${wd(dt.getDay())} ${mo}/${d}`)}${dn>0?T(`・第 ${dn} 天`,` · Day ${dn}`):''}</div>
+      <div class="mt">${esc(m.t)}</div>${m.n?`<div>${linkify(m.n)}</div>`:''}
+      <div class="l">${m.by?T(esc(m.by)+' 記的',`Added by ${esc(m.by)}`):''} <button class="linkbtn" type="button" data-mdel="${esc(m.id)}">${confirmM===m.id?T('確定刪除？','Delete for sure?'):T('刪除','Delete')}</button></div></div>`;
+  }
+  $('#ml').innerHTML=h+'</div>';
 }
 function wLocal(){try{localStorage.setItem(KEY+'.w',JSON.stringify(WISH))}catch(e){}renderWishes();render()}
 
 /* ---------- 兩人卡片 ---------- */
 function renderPeople(){
+  const when=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
   $('#people').innerHTML=seats.map((p,i)=>{
-    const editable=!shared||i===0;
-    const status=p.waiting?'':p.demo?'<span class="chip">目前是範例資料</span>'
-      :`<span class="chip ok">${p.auto?'已綁定 Google 日曆・':''}${p.items.length} 筆行程</span>${p.at?`<span>更新於 ${new Date(p.at).getMonth()+1}/${new Date(p.at).getDate()} ${pad(new Date(p.at).getHours())}:${pad(new Date(p.at).getMinutes())}</span>`:''}${!shared?`<button class="linkbtn" type="button" data-clear="${i}">清除</button>`:''}`;
+    const upload=!shared||(i===0&&!p.auto);
+    const status=p.waiting?`<span class="chip">${T('還沒綁定','Not linked yet')}</span>`:p.demo?`<span class="chip">${T('目前是範例資料','Sample data')}</span>`
+      :`<span class="chip ok">${p.auto?T('已綁定 Google 日曆・','Google Calendar linked · '):''}${T(p.items.length+' 筆行程',p.items.length+' events')}</span>${p.at?`<span>${T('更新於 ','Updated ')}${when(p.at)}</span>`:''}${!shared?`<button class="linkbtn" type="button" data-clear="${i}">${T('清除','Clear')}</button>`:''}`;
     return`<div class="person">
       <div class="top"><span class="dot" style="background:${COL[i]}"></span>
-        ${editable?`<input type="text" id="name${i}" value="${esc(p.name)}" aria-label="名字" maxlength="12">`:`<span class="who">${esc(p.name)}</span>`}
-        ${shared?`<span class="chip">${i?'對方':'你'}</span>`:''}</div>
-      ${editable?`<label class="drop" id="drop${i}"><input type="file" id="file${i}" multiple accept=".ics,.zip,text/calendar,application/zip">
-        <span>把${i&&!shared?'另一半':'你'}的 .ics 或 .zip 拖到這裡，或點一下選檔案</span></label>`
-        :`<div class="wait">${p.waiting?'對方還沒上傳。把這個頁面分享給他，請他打開後丟進自己的日曆檔。':`${esc(p.name)}的行程在下面時間軸的第二條（橄欖綠）`}</div>`}
+        ${!shared?`<input type="text" id="name${i}" value="${esc(p.name)}" aria-label="${T('名字','Name')}" maxlength="12">`:`<span class="who">${esc(p.name)}</span>`}
+        ${shared?`<span class="chip">${i?T('對方','Partner'):T('你','You')}</span>`:''}</div>
       <div class="status">${status}</div>
+      ${upload?`<label class="drop" id="drop${i}"><input type="file" id="file${i}" multiple accept=".ics,.zip,text/calendar,application/zip">
+        <span>${T('還沒綁定時，可以先把 .ics 或 .zip 拖到這裡','Not linked yet? Drop an .ics or .zip file here')}</span></label>`:''}
     </div>`}).join('');
   seats.forEach((p,i)=>{
-    const n=$('#name'+i);if(!n)return;
-    n.addEventListener('input',e=>{p.name=e.target.value.trim()||(i?'另一半':'我');names[i]=p.name;save();renderLegend();renderLanesOnly()});
-    n.addEventListener('change',()=>{if(shared&&i===0&&!p.demo)db.collection('cals').doc(myId).update({name:p.name}).catch(()=>{});renderPeople()});
-    $('#file'+i).addEventListener('change',e=>{readFiles(i,[...e.target.files]);e.target.value=''});
+    const n=$('#name'+i);
+    if(n){n.addEventListener('input',e=>{p.name=e.target.value.trim()||(i?T('另一半','Partner'):T('我','Me'));names[i]=p.name;save();renderLegend();renderLanesOnly()});
+      n.addEventListener('change',()=>renderPeople())}
+    const f=$('#file'+i);if(!f)return;
+    f.addEventListener('change',e=>{readFiles(i,[...e.target.files]);e.target.value=''});
     const d=$('#drop'+i);
     d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over')});
     d.addEventListener('dragleave',()=>d.classList.remove('over'));
@@ -589,14 +640,14 @@ function renderPeople(){
   document.querySelectorAll('[data-clear]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.clear;const nm=seats[i].name;seats[i]=demoSeat(i);seats[i].name=nm;renderPeople();compute()}));
 }
 function renderLegend(){
-  $('#legend').innerHTML=`<span><i style="background:var(--a)"></i>${esc(seats[0].name)}</span><span><i style="background:var(--b)"></i>${esc(seats[1].name)}</span><span><i style="background:var(--free)"></i>兩人都有空</span><span><i style="background:var(--wish)"></i>排好的約會</span>`;
+  $('#legend').innerHTML=`<span><i style="background:var(--a)"></i>${esc(seats[0].name)}</span><span><i style="background:var(--b)"></i>${esc(seats[1].name)}</span><span><i style="background:var(--free)"></i>${T('兩人都有空','Both free')}</span><span><i style="background:var(--wish)"></i>${T('排好的約會','Planned date')}</span>`;
 }
 
 /* ---------- 計算 ---------- */
 const mins=v=>{const [h,m]=(v||'0:0').split(':').map(Number);return h*60+(m||0)};
 const hm=(t,ref)=>{const d=new Date(t);if(ref!==undefined&&d.getHours()===0&&d.getMinutes()===0&&d.getDate()!==new Date(ref).getDate())return'24:00';return pad(d.getHours())+':'+pad(d.getMinutes())};
-const lenTxt=ms=>{const m=Math.round(ms/6e4),h=Math.floor(m/60),r=m%60;return(h?h+' 小時':'')+(r?(h?' ':'')+r+' 分':'')};
-const mdTxt=d=>{d=new Date(d);return`${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）`};
+const lenTxt=ms=>{const m=Math.round(ms/6e4),h=Math.floor(m/60),r=m%60;return(h?h+T(' 小時',' h'):'')+(r?(h?' ':'')+r+T(' 分',' min'):'')};
+const mdTxt=d=>{d=new Date(d);return T(`${d.getMonth()+1}/${d.getDate()}（${wd(d.getDay())}）`,`${wd(d.getDay())} ${d.getMonth()+1}/${d.getDate()}`)};
 const gcal=(t,s,e)=>{const g=x=>new Date(x).toISOString().replace(/[-:]|\.\d{3}/g,'');return`https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=${encodeURIComponent(t)}&amp;dates=${g(s)}/${g(e)}`};
 let DAYS=[],AX=[7,24],SLOTS=[];
 function compute(){
@@ -638,14 +689,14 @@ function renderLanesOnly(){
       const ends=[],its=p.items.filter(x=>x.e>D.ax[0]&&x.s<D.ax[1]).slice().sort((a,b)=>a.s-b.s||b.e-a.e);
       const html=its.map(x=>{
         let r=ends.findIndex(e=>e<=x.s);if(r<0){r=ends.length;ends.push(0)}ends[r]=x.e;
-        const w=Wd(x.s,x.e),tip=`${esc(p.name)}：${x.a?'全天':hm(x.s)+'–'+hm(x.e,x.s)}${x.t?' '+esc(x.t):''}`;
+        const w=Wd(x.s,x.e),tip=`${esc(p.name)}: ${x.a?T('全天','All day'):hm(x.s)+'–'+hm(x.e,x.s)}${x.t?' '+esc(x.t):''}`;
         return`<div class="bz ${i?'b':'a'}${x.a&&!S.allday?' ad':''}" style="left:${L(x.s)}%;width:${w}%;top:${r*25}px;bottom:auto;height:22px" title="${tip}">${S.showT&&w>6?esc(x.t):''}</div>`}).join('');
       return{html,h:Math.max(1,ends.length)*25-3};
     };
     const A=lane(seats[0],0),B=lane(seats[1],1);
     const wishes=aw.filter(w=>w.slot.e>D.ax[0]&&w.slot.s<D.ax[1]).map(w=>`<div class="wb" style="left:${L(w.slot.s)}%;width:${Wd(w.slot.s,w.slot.e)}%" title="${esc(w.t)}">${esc(w.t)}</div>`).join('');
-    return`<div class="day"><div class="dl${D.wk?' wk':''}">${D.d.getMonth()+1}/${D.d.getDate()}<small>週${WD[D.d.getDay()]}</small></div>
-      <div class="ln"><span style="height:${A.h}px">${esc(seats[0].name)}</span><span style="height:${B.h}px">${esc(seats[1].name)}</span><span>一起</span></div>
+    return`<div class="day"><div class="dl${D.wk?' wk':''}">${D.d.getMonth()+1}/${D.d.getDate()}<small>${T('週'+WDZ[D.d.getDay()],WDE[D.d.getDay()])}</small></div>
+      <div class="ln"><span style="height:${A.h}px">${esc(seats[0].name)}</span><span style="height:${B.h}px">${esc(seats[1].name)}</span><span>${T('一起','Both')}</span></div>
       <div class="track" style="--h:${AX[1]-AX[0]}"><div class="win" style="left:${L(D.win[0])}%;width:${Wd(D.win[0],D.win[1])}%"></div><div class="gl"></div>
         <div class="lane" style="height:${A.h}px">${A.html}</div><div class="lane" style="height:${B.h}px">${B.html}</div>
         <div class="lane t">${D.slots.map(([s,e])=>`<div class="slot" style="left:${L(s)}%;width:${Wd(s,e)}%" title="${hm(s)}–${hm(e,s)}"><span>${hm(s)}–${hm(e,s)}</span></div>`).join('')}${wishes}</div>
@@ -654,49 +705,49 @@ function renderLanesOnly(){
 function render(){
   renderLanesOnly();
   const total=SLOTS.reduce((a,x)=>a+x.e-x.s,0);
-  $('#big').innerHTML=SLOTS.length?`接下來 ${DAYS.length} 天，你們有 <em>${SLOTS.length} 段</em>共同空檔，合計 ${lenTxt(total)}`:`接下來 ${DAYS.length} 天，找不到夠長的共同空檔`;
+  $('#big').innerHTML=SLOTS.length?T(`接下來 ${DAYS.length} 天，你們有 <em>${SLOTS.length} 段</em>共同空檔，合計 ${lenTxt(total)}`,`Next ${DAYS.length} days: <em>${SLOTS.length} free slots</em> together, ${lenTxt(total)} in total`):T(`接下來 ${DAYS.length} 天，找不到夠長的共同空檔`,`No long enough free time together in the next ${DAYS.length} days`);
   const notes=[];
-  if(seats.some(p=>p.demo))notes.push('畫面上有範例行事曆，丟進真的日曆檔就會換掉。');
-  if(seats[1].waiting)notes.push('對方還沒上傳，目前只用你的行程計算。');
+  if(seats.some(p=>p.demo))notes.push(T('畫面上有範例行事曆，綁定真的日曆就會換掉。','Showing sample calendars until a real calendar is linked.'));
+  if(seats[1].waiting)notes.push(T('對方還沒綁定日曆，目前只用你的行程計算。','Your partner has not linked a calendar yet, so only your plans are counted.'));
   $('#note').textContent=notes.join(' ');
   renderLegend();renderList();renderHome();renderCal();
   const w=(a,b)=>`${a}–${b==='00:00'?'24:00':b}`;
-  $('#setSum').textContent=`平日 ${w(S.wd1,S.wd2)}・週末 ${w(S.we1,S.we2)}・至少 ${lenTxt(S.min*6e4)}`;
+  $('#setSum').textContent=T(`平日 ${w(S.wd1,S.wd2)}・週末 ${w(S.we1,S.we2)}・至少 ${lenTxt(S.min*6e4)}`,`Weekdays ${w(S.wd1,S.wd2)} · Weekends ${w(S.we1,S.we2)} · At least ${lenTxt(S.min*6e4)}`);
 }
 function renderHome(){
   const aw=activeWishes().filter(w=>w.slot.e>Date.now()).sort((a,b)=>a.slot.s-b.slot.s).slice(0,3);
   $('#homeDates').innerHTML=aw.length?aw.map(w=>`<div class="row1"><b>${esc(w.t)}</b><span>${mdTxt(w.slot.s)} ${hm(w.slot.s)}</span></div>`).join('')
-    :'<div class="empty">還沒排約會。到許願池挑一個願望排進空檔吧。</div>';
-  $('#homeDates').insertAdjacentHTML('beforeend',`<button class="linkbtn more" type="button" data-go="wish">去許願池</button>`);
+    :`<div class="empty">${T('還沒排約會。到許願池挑一個願望排進空檔吧。','No dates planned yet. Pick a wish and put it in a free slot.')}</div>`;
+  $('#homeDates').insertAdjacentHTML('beforeend',`<button class="linkbtn more" type="button" data-go="wish">${T('去許願池','Go to wishes')}</button>`);
   $('#homeFree').innerHTML=(SLOTS.length?SLOTS.slice(0,3).map(x=>`<div class="row1"><b>${mdTxt(x.s)}</b><span>${hm(x.s)}–${hm(x.e,x.s)}・${lenTxt(x.e-x.s)}</span></div>`).join('')
-    :'<div class="empty">最近找不到夠長的共同空檔。</div>')+`<button class="linkbtn more" type="button" data-go="free">看全部空檔</button>`;
+    :`<div class="empty">${T('最近找不到夠長的共同空檔。','No long enough free time together soon.')}</div>`)+`<button class="linkbtn more" type="button" data-go="free">${T('看全部空檔','See all free time')}</button>`;
 }
 function renderList(){
   const open=WISH.filter(w=>!w.slot&&!w.done);
   $('#list').innerHTML=SLOTS.length?SLOTS.map((x,k)=>{
     const w=activeWishes().find(w=>w.slot.s<x.e&&w.slot.e>x.s);
     return`<div class="card${w?' w':''}"><div class="d">${mdTxt(x.s)}</div><div class="t">${hm(x.s)}–${hm(x.e,x.s)}</div><div class="l">${lenTxt(x.e-x.s)}</div>
-      ${w?`<div class="go">要去：${esc(w.t)}</div><div class="acts"><a href="${gcal(w.t,w.slot.s,w.slot.e)}" target="_blank" rel="noopener">加到 Google 日曆</a></div>`
-        :open.length?`<select class="sel" data-pick="${k}" aria-label="排一個願望"><option value="">排一個願望進來…</option>${open.map(o=>`<option value="${esc(o.id)}">${esc(o.t)}</option>`).join('')}</select>`
-        :`<div class="acts"><a href="${gcal('約會',x.s,x.e)}" target="_blank" rel="noopener">加到 Google 日曆</a></div>`}
+      ${w?`<div class="go">${T('要去：','Going to: ')}${esc(w.t)}</div><div class="acts"><a href="${gcal(w.t,w.slot.s,w.slot.e)}" target="_blank" rel="noopener">${T('加到 Google 日曆','Add to Google Calendar')}</a></div>`
+        :open.length?`<select class="sel" data-pick="${k}" aria-label="${T('排一個願望','Plan a wish')}"><option value="">${T('排一個願望進來…','Put a wish here…')}</option>${open.map(o=>`<option value="${esc(o.id)}">${esc(o.t)}</option>`).join('')}</select>`
+        :`<div class="acts"><a href="${gcal(T('約會','Date'),x.s,x.e)}" target="_blank" rel="noopener">${T('加到 Google 日曆','Add to Google Calendar')}</a></div>`}
     </div>`}).join('')
-    :'<div class="empty">試試把「至少要」調短、把可約時段拉長，或縮短行程前後的緩衝時間。</div>';
+    :`<div class="empty">${T('試試把「至少要」調短、把可約時段拉長，或縮短行程前後的緩衝時間。','Try a shorter minimum, longer time windows, or a smaller gap around plans.')}</div>`;
 }
 
 /* ---------- 許願池 ---------- */
 const linkify=s=>/^https:\/\/\S+$/.test(s)?`<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.replace(/^https:\/\/(www\.)?/,'').slice(0,40))}</a>`:esc(s);
 let confirmDel=null;
 function wishCard(w){
-  const meta=`<div class="l">${w.by?esc(w.by)+' 許的願':''}</div>`;
+  const meta=`<div class="l">${w.by?T(esc(w.by)+' 許的願','Wished by '+esc(w.by)):''}</div>`;
   const note=w.n?`<div>${linkify(w.n)}</div>`:'';
-  const del=`<button class="linkbtn" type="button" data-del="${esc(w.id)}">${confirmDel===w.id?'確定刪除？':'刪除'}</button>`;
-  if(w.done)return`<div class="card w"><div class="d">${esc(w.t)}</div>${note}<div class="l">${w.slot?'去過了：'+mdTxt(w.slot.s):'去過了'}</div><div class="acts"><button class="linkbtn" type="button" data-undone="${esc(w.id)}">移回許願池</button>${del}</div></div>`;
+  const del=`<button class="linkbtn" type="button" data-del="${esc(w.id)}">${confirmDel===w.id?T('確定刪除？','Delete for sure?'):T('刪除','Delete')}</button>`;
+  if(w.done)return`<div class="card w"><div class="d">${esc(w.t)}</div>${note}<div class="l">${w.slot?T('去過了：','Been there: ')+mdTxt(w.slot.s):T('去過了','Been there')}</div><div class="acts"><button class="linkbtn" type="button" data-undone="${esc(w.id)}">${T('移回許願池','Back to wishes')}</button>${del}</div></div>`;
   if(w.slot)return`<div class="card w"><div class="t" style="font-size:19px;white-space:normal">${esc(w.t)}</div>${note}
     <div class="go">${mdTxt(w.slot.s)} ${hm(w.slot.s)}–${hm(w.slot.e,w.slot.s)}</div>${meta}
-    <div class="acts"><a href="${gcal(w.t,w.slot.s,w.slot.e)}" target="_blank" rel="noopener">加到 Google 日曆</a><button class="linkbtn" type="button" data-unsch="${esc(w.id)}">改時間</button><button class="linkbtn" type="button" data-done="${esc(w.id)}">去過了</button>${del}</div></div>`;
+    <div class="acts"><a href="${gcal(w.t,w.slot.s,w.slot.e)}" target="_blank" rel="noopener">${T('加到 Google 日曆','Add to Google Calendar')}</a><button class="linkbtn" type="button" data-unsch="${esc(w.id)}">${T('改時間','Change time')}</button><button class="linkbtn" type="button" data-done="${esc(w.id)}">${T('去過了','Been there')}</button>${del}</div></div>`;
   return`<div class="card"><div class="t" style="font-size:19px;white-space:normal">${esc(w.t)}</div>${note}${meta}
-    <select class="sel" data-sch="${esc(w.id)}" aria-label="排進空檔"><option value="">排進空檔…</option>${SLOTS.map((x,k)=>`<option value="${k}">${mdTxt(x.s)} ${hm(x.s)}–${hm(x.e,x.s)}</option>`).join('')}<option value="custom">自己選時間</option></select>
-    <div class="custom" id="cu-${esc(w.id)}" hidden><input type="datetime-local" aria-label="開始時間"><select class="sel" style="width:auto" aria-label="多久"><option value="2">2 小時</option><option value="3">3 小時</option><option value="4">4 小時</option><option value="8">一整天</option></select><button class="linkbtn" type="button" data-cust="${esc(w.id)}">確定</button></div>
+    <select class="sel" data-sch="${esc(w.id)}" aria-label="${T('排進空檔','Schedule')}"><option value="">${T('排進空檔…','Put in a free slot…')}</option>${SLOTS.map((x,k)=>`<option value="${k}">${mdTxt(x.s)} ${hm(x.s)}–${hm(x.e,x.s)}</option>`).join('')}<option value="custom">${T('自己選時間','Pick a time')}</option></select>
+    <div class="custom" id="cu-${esc(w.id)}" hidden><input type="datetime-local" aria-label="${T('開始時間','Start')}"><select class="sel" style="width:auto" aria-label="${T('多久','How long')}"><option value="2">${T('2 小時','2 hours')}</option><option value="3">${T('3 小時','3 hours')}</option><option value="4">${T('4 小時','4 hours')}</option><option value="8">${T('一整天','All day')}</option></select><button class="linkbtn" type="button" data-cust="${esc(w.id)}">${T('確定','OK')}</button></div>
     <div class="acts">${del}</div></div>`;
 }
 function renderWishes(){
@@ -704,12 +755,21 @@ function renderWishes(){
   const sch=WISH.filter(w=>w.slot&&!w.done).sort((a,b)=>a.slot.s-b.slot.s);
   const open=WISH.filter(w=>!w.slot&&!w.done).sort((a,b)=>(b.at||0)-(a.at||0));
   const done=WISH.filter(w=>w.done);
-  $('#wl').innerHTML=(WISH.length?'':'<div class="empty" style="margin-top:12px">還沒有願望。先寫一個想一起去的地方吧。</div>')
-    +(sch.length?`<p class="grp">已經排好的約會</p><div class="cards">${sch.map(wishCard).join('')}</div>`:'')
-    +(open.length?`<p class="grp">還沒排的願望</p><div class="cards">${open.map(wishCard).join('')}</div>`:'')
-    +(done.length?`<details><summary>去過的地方（${done.length}）</summary><div class="cards" style="margin-bottom:14px">${done.map(wishCard).join('')}</div></details>`:'');
+  $('#wl').innerHTML=(WISH.length?'':`<div class="empty" style="margin-top:12px">${T('還沒有願望。先寫一個想一起去的地方吧。','No wishes yet. Write down a place you want to go together.')}</div>`)
+    +(sch.length?`<p class="grp">${T('已經排好的約會','Planned dates')}</p><div class="cards">${sch.map(wishCard).join('')}</div>`:'')
+    +(open.length?`<p class="grp">${T('還沒排的願望','Wishes to plan')}</p><div class="cards">${open.map(wishCard).join('')}</div>`:'')
+    +(done.length?`<details><summary>${T('去過的地方','Places we went')}（${done.length}）</summary><div class="cards" style="margin-bottom:14px">${done.map(wishCard).join('')}</div></details>`:'');
 }
 const findW=id=>WISH.find(w=>w.id===id);
+const todayStr=()=>`${T0.getFullYear()}-${pad(T0.getMonth()+1)}-${pad(T0.getDate())}`;
+$('#md').value=todayStr();
+$('#mf').addEventListener('submit',e=>{
+  e.preventDefault();const t=$('#mt').value.trim(),d=$('#md').value;if(!t||!d)return;
+  mSet({id:uid(),d,t,n:$('#mn').value.trim(),by:seats[0].name,at:Date.now()});
+  $('#mt').value='';$('#mn').value='';toast(T('記下來了','Saved'));
+});
+$('#ml').addEventListener('click',e=>{const b=e.target.closest('[data-mdel]');if(!b)return;const id=b.dataset.mdel;
+  if(confirmM===id){confirmM=null;mDel(id)}else{confirmM=id;renderMemo()}});
 $('#wf').addEventListener('submit',e=>{
   e.preventDefault();const t=$('#wt').value.trim();if(!t)return;
   wSet({id:uid(),t,n:$('#wn').value.trim(),by:seats[0].name,at:Date.now(),slot:null,done:false});
@@ -720,10 +780,12 @@ function onClick(e){
   if(d.del){if(confirmDel===d.del){confirmDel=null;wDel(d.del)}else{confirmDel=d.del;renderWishes()}return}
   const w=findW(d.unsch||d.done||d.undone||d.cust);if(!w)return;
   if(d.unsch)wSet({...w,slot:null});
-  else if(d.done)wSet({...w,done:true});
+  else if(d.done){wSet({...w,done:true});
+    const dd=new Date(w.slot?w.slot.s:Date.now()),ds=`${dd.getFullYear()}-${pad(dd.getMonth()+1)}-${pad(dd.getDate())}`;
+    if(!MEMO.some(m=>m.wish===w.id)){mSet({id:uid(),d:ds,t:w.t,n:w.n||'',by:seats[0].name,at:Date.now(),wish:w.id});toast(T('已記到大事記','Added to moments'))}}
   else if(d.undone)wSet({...w,done:false,slot:null});
   else if(d.cust){const box=$('#cu-'+CSS.escape(w.id)),v=box.querySelector('input').value,h=+box.querySelector('select').value;
-    if(!v){toast('請先選開始時間');return}const s=new Date(v).getTime();wSet({...w,slot:{s,e:s+h*36e5}})}
+    if(!v){toast(T('請先選開始時間','Pick a start time first'));return}const s=new Date(v).getTime();wSet({...w,slot:{s,e:s+h*36e5}})}
 }
 function onChange(e){
   const t=e.target,d=t.dataset;
@@ -738,22 +800,22 @@ let calM=new Date(T0.getFullYear(),T0.getMonth(),1),calSel=T0.getTime(),calWho='
 const dayEvents=(i,ds)=>{const de=new Date(new Date(ds).getFullYear(),new Date(ds).getMonth(),new Date(ds).getDate()+1).getTime();return seats[i].items.filter(x=>x.s<de&&x.e>ds)};
 function renderCal(){
   const who=calWho==='both'?[0,1]:[+calWho];
-  $('#calTitle').textContent=`${calM.getFullYear()} 年 ${calM.getMonth()+1} 月`;
-  $('#calWho').innerHTML=[[0,seats[0].name,'var(--a)'],[1,seats[1].name,'var(--b)'],['both','兩人','']].map(([k,n,c])=>`<button type="button" data-who="${k}" aria-pressed="${String(calWho)===String(k)}">${c?`<i style="background:${c}"></i>`:''}${esc(n)}</button>`).join('');
+  $('#calTitle').textContent=T(`${calM.getFullYear()} 年 ${calM.getMonth()+1} 月`,`${MON[calM.getMonth()]} ${calM.getFullYear()}`);
+  $('#calWho').innerHTML=[[0,seats[0].name,'var(--a)'],[1,seats[1].name,'var(--b)'],['both',T('兩人','Both'),'']].map(([k,n,c])=>`<button type="button" data-who="${k}" aria-pressed="${String(calWho)===String(k)}">${c?`<i style="background:${c}"></i>`:''}${esc(n)}</button>`).join('');
   const first=new Date(calM),start=new Date(first.getFullYear(),first.getMonth(),1-first.getDay());
-  let h=WD.map(w=>`<div class="wh">${w}</div>`).join('');
+  let h=[0,1,2,3,4,5,6].map(i=>`<div class="wh">${wd(i)}</div>`).join('');
   for(let k=0;k<42;k++){
     const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+k),ds=d.getTime();
     if(k===35&&d.getMonth()!==first.getMonth())break;
     const evs=who.flatMap(i=>dayEvents(i,ds).map(x=>({...x,i}))).sort((a,b)=>a.s-b.s);
-    h+=`<button type="button" class="cell${d.getMonth()!==first.getMonth()?' out':''}${ds===T0.getTime()?' today':''}${ds===calSel?' sel':''}" data-day="${ds}" aria-label="${d.getMonth()+1}月${d.getDate()}日，${evs.length} 個行程"><span class="n">${d.getDate()}</span>${evs.slice(0,3).map(x=>`<span class="ev ${x.i?'b':'a'}">${esc(x.t||'忙碌')}</span>`).join('')}${evs.length>3?`<span class="more2">+${evs.length-3}</span>`:''}</button>`;
+    h+=`<button type="button" class="cell${d.getMonth()!==first.getMonth()?' out':''}${ds===T0.getTime()?' today':''}${ds===calSel?' sel':''}" data-day="${ds}" aria-label="${T(`${d.getMonth()+1}月${d.getDate()}日，${evs.length} 個行程`,`${MON[d.getMonth()]} ${d.getDate()}, ${evs.length} events`)}"><span class="n">${d.getDate()}</span>${evs.slice(0,3).map(x=>`<span class="ev ${x.i?'b':'a'}">${esc(x.t||T('忙碌','Busy'))}</span>`).join('')}${evs.length>3?`<span class="more2">+${evs.length-3}</span>`:''}</button>`;
   }
   $('#month').innerHTML=h;
   const sd=new Date(calSel);
-  $('#dayTitle').textContent=`${sd.getMonth()+1} 月 ${sd.getDate()} 日（${WD[sd.getDay()]}）`;
+  $('#dayTitle').textContent=T(`${sd.getMonth()+1} 月 ${sd.getDate()} 日（${wd(sd.getDay())}）`,`${wd(sd.getDay())}, ${MON[sd.getMonth()]} ${sd.getDate()}`);
   const evs=who.flatMap(i=>dayEvents(i,calSel).map(x=>({...x,i}))).sort((a,b)=>a.a-b.a||a.s-b.s);
-  $('#dayList').innerHTML=evs.length?evs.map(x=>`<div class="evrow${x.i?' b':''}"><div class="tm">${x.a?'全天':hm(Math.max(x.s,calSel))+'–'+hm(x.e,x.s)}</div><div><div>${esc(x.t||'忙碌')}</div>${who.length>1?`<div class="who">${esc(seats[x.i].name)}</div>`:''}</div></div>`).join('')
-    :`<div class="empty">${who.length>1?'兩個人':esc(seats[who[0]].name)}這天沒有行程</div>`;
+  $('#dayList').innerHTML=evs.length?evs.map(x=>`<div class="evrow${x.i?' b':''}"><div class="tm">${x.a?T('全天','All day'):hm(Math.max(x.s,calSel))+'–'+hm(x.e,x.s)}</div><div><div>${esc(x.t||T('忙碌','Busy'))}</div>${who.length>1?`<div class="who">${esc(seats[x.i].name)}</div>`:''}</div></div>`).join('')
+    :`<div class="empty">${who.length>1?T('兩個人這天都沒有行程','Neither of you has plans this day'):T(esc(seats[who[0]].name)+'這天沒有行程',esc(seats[who[0]].name)+' has no plans this day')}</div>`;
 }
 $('#calWho').addEventListener('click',e=>{const b=e.target.closest('[data-who]');if(b){calWho=b.dataset.who;renderCal()}});
 $('#month').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;calSel=+b.dataset.day;const d=new Date(calSel);if(d.getMonth()!==calM.getMonth())calM=new Date(d.getFullYear(),d.getMonth(),1);renderCal()});
@@ -763,11 +825,12 @@ $('#calNext').addEventListener('click',()=>{calM=new Date(calM.getFullYear(),cal
 /* ---------- 合照與天數 ---------- */
 let assets=null;
 (function(){
-  const since=new Date(2026,10,15),n=Math.round((T0-since)/864e5)+1;
-  $('#dn').textContent=n>0?n:0;
-  if(n<1)$('#dn').textContent=0;
 })();
-function showPhoto(src){const im=$('#pimg');im.src=src;im.hidden=false;$('#ph').hidden=true;$('#pbtnT').textContent='換合照'}
+let hasPhoto=false;
+function renderDays(){const n=Math.max(0,Math.round((T0-new Date(2026,10,15))/864e5)+1);
+  $('#days0').innerHTML=T(`在一起第 <b id="dn">${n}</b> 天`,`Day <b id="dn">${n}</b> together`);
+  $('#pbtnT').textContent=hasPhoto?T('換合照','Change photo'):T('放合照','Add photo')}
+function showPhoto(src){const im=$('#pimg');im.src=src;im.hidden=false;$('#ph').hidden=true;hasPhoto=true;renderDays()}
 try{const p=localStorage.getItem(KEY+'.photo');if(p&&p.startsWith('data:image/'))showPhoto(p)}catch(e){}
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
   im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
@@ -776,21 +839,21 @@ function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(f
   im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
 $('#pfile').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
-  let r;try{r=await shrink(f)}catch(_){toast('這張照片打不開，換成 JPG 或 PNG 試試');return}
+  let r;try{r=await shrink(f)}catch(_){toast(T('這張照片打不開，換成 JPG 或 PNG 試試','Cannot open this photo. Try a JPG or PNG.'));return}
   showPhoto(r.url);
-  if(shared&&mode==='fb'){try{await db.doc('home/main').set({photoData:r.small,at:Date.now()});toast('合照換好了，對方也看得到')}catch(_){toast('照片沒有存成功')}}
-  else if(shared&&assets){try{const a=await assets.upload(r.blob);await db.doc('home/main').set({photo:a.id,at:Date.now()});toast('合照換好了，對方也看得到')}catch(_){toast('照片沒有存成功，只在這台裝置顯示')}}
-  else{try{localStorage.setItem(KEY+'.photo',r.url);toast('合照存在這台裝置')}catch(_){toast('照片太大存不下，重新整理後會消失')}}
+  if(shared&&mode==='fb'){try{await db.doc('home/main').set({photoData:r.small,at:Date.now()});toast(T('合照換好了，對方也看得到','Photo updated for both of you'))}catch(_){toast(T('照片沒有存成功','Photo was not saved'))}}
+  else if(shared&&assets){try{const a=await assets.upload(r.blob);await db.doc('home/main').set({photo:a.id,at:Date.now()});toast(T('合照換好了，對方也看得到','Photo updated for both of you'))}catch(_){toast(T('照片沒有存成功，只在這台裝置顯示','Photo not saved; shown on this device only'))}}
+  else{try{localStorage.setItem(KEY+'.photo',r.url);toast(T('合照存在這台裝置','Photo saved on this device'))}catch(_){toast(T('照片太大存不下，重新整理後會消失','Photo too large to keep after reload'))}}
 });
 
 /* ---------- 其他 ---------- */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)}
 $('#copy').addEventListener('click',async()=>{
-  if(!SLOTS.length){toast('目前沒有空檔可以複製');return}
+  if(!SLOTS.length){toast(T('目前沒有空檔可以複製','No free time to copy'));return}
   const aw=activeWishes();
-  const txt=[`${seats[0].name}和${seats[1].name}接下來的共同空檔：`,...SLOTS.map(x=>{const w=aw.find(w=>w.slot.s<x.e&&w.slot.e>x.s);return`${mdTxt(x.s)} ${hm(x.s)}–${hm(x.e,x.s)}（${lenTxt(x.e-x.s)}）${w?' 要去：'+w.t:''}`})].join('\n');
-  try{await navigator.clipboard.writeText(txt);toast('已複製，可以貼到 LINE 給對方')}
-  catch(e){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();toast(ok?'已複製，可以貼到 LINE 給對方':'瀏覽器不允許複製，請手動選取清單')}
+  const txt=[T(`${seats[0].name}和${seats[1].name}接下來的共同空檔：`,`Free time for ${seats[0].name} and ${seats[1].name}:`),...SLOTS.map(x=>{const w=aw.find(w=>w.slot.s<x.e&&w.slot.e>x.s);return`${mdTxt(x.s)} ${hm(x.s)}–${hm(x.e,x.s)} (${lenTxt(x.e-x.s)})${w?T(' 要去：',' Going to: ')+w.t:''}`})].join('\n');
+  try{await navigator.clipboard.writeText(txt);toast(T('已複製，可以貼到 LINE 給對方','Copied. Paste it into LINE.'))}
+  catch(e){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();toast(ok?T('已複製，可以貼到 LINE 給對方','Copied. Paste it into LINE.'):T('瀏覽器不允許複製，請手動選取清單','Copy blocked. Select the list by hand.'))}
 });
 for(const id of ['days','wd1','wd2','we1','we2','min','buf']){$('#'+id).value=S[id];$('#'+id).addEventListener('change',e=>{S[id]=e.target.value;save();compute();renderWishes()})}
 $('#allday').checked=!!S.allday;$('#allday').addEventListener('change',e=>{S.allday=e.target.checked;save();compute();renderWishes()});
@@ -798,7 +861,7 @@ $('#from').value=`${T0.getFullYear()}-${pad(T0.getMonth()+1)}-${pad(T0.getDate()
 $('#from').addEventListener('change',e=>{S.from=e.target.value;compute();renderWishes()});
 try{$('#tzname').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){}
 function show(tab){
-  if(!['home','cal','free','wish','set'].includes(tab))tab='home';
+  if(!['home','cal','free','wish','memo','set'].includes(tab))tab='home';
   document.querySelectorAll('.view').forEach(v=>v.hidden=v.dataset.view!==tab);
   document.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   try{sessionStorage.setItem(KEY+'.tab',tab)}catch(e){}
@@ -808,7 +871,18 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)show(g.dataset.go)});
 let t0='home';try{t0=sessionStorage.getItem(KEY+'.tab')||'home'}catch(e){}
 show(t0);
-setMode();renderPeople();compute();renderWishes();
+function applyLang(){
+  document.documentElement.lang=T('zh-Hant','en');
+  document.querySelectorAll('[data-en]').forEach(el=>{if(el.dataset.zh===undefined)el.dataset.zh=el.innerHTML;el.innerHTML=lang==='en'?el.dataset.en:el.dataset.zh});
+  document.querySelectorAll('[data-en-ph]').forEach(el=>{if(el.dataset.zhPh===undefined)el.dataset.zhPh=el.placeholder;el.placeholder=lang==='en'?el.dataset.enPh:el.dataset.zhPh});
+  document.querySelectorAll('#langSeg [data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
+  renderDays();
+}
+$('#langSeg').addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(!b||b.dataset.lang===lang)return;
+  lang=b.dataset.lang;try{localStorage.setItem(KEY+'.lang',lang)}catch(_){}
+  applyLang();setMode();renderPeople();compute();renderWishes();renderMemo()});
+applyLang();
+setMode();renderPeople();compute();renderWishes();renderMemo();
 }
 </script>
 </body>
