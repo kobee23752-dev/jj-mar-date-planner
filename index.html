@@ -132,11 +132,51 @@ details ol{padding-left:1.3em;margin-top:0}
   .slot span,.bz{font-size:0}
   .wform{grid-template-columns:minmax(0,1fr)}
 }
+
+/* 分頁版面 */
+.tabs{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px;padding:10px max(5vw,16px);background:var(--band);border-bottom:1px solid var(--line)}
+.tabs .brand{font-weight:900;font-size:20px;color:var(--wish);margin-right:auto}.tabs .brand i{font-style:normal;color:var(--mut);font-weight:500}
+.tabs button{font:inherit;font-weight:700;font-size:16px;border:0;background:none;color:var(--mut);border-radius:99px;padding:8px 16px;min-height:44px;cursor:pointer}
+.tabs button[aria-current=page]{background:var(--card);color:var(--ink);box-shadow:0 2px 8px -4px rgba(120,40,60,.4)}
+.tabs button:focus-visible{outline:3px solid var(--a)}
+main{padding-top:clamp(20px,3vw,36px)}
+.view{animation:fade .25s ease-out}@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.view{animation:none}}
+.homegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.panel{background:var(--off);border-radius:18px;padding:16px 18px}
+.panel h2{font-size:20px;margin:0 0 10px}
+.row1{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}
+.row1:first-of-type{border-top:0}
+.row1 b{white-space:nowrap}.row1 span{color:var(--mut);font-size:15px;text-align:right}
+.panel .empty{padding:14px;background:none;text-align:left}
+.panel .more{margin-top:6px}
+.vhead{margin-bottom:6px}
+.setsum{color:var(--mut);font-size:15px;margin:0 0 12px}
+h3{font-size:18px;margin:28px 0 12px}
+.big{margin:0 0 8px}
+.wishes{background:none;padding:0;margin-top:0}
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(30,15,25,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+.overlay .box{background:var(--card);border-radius:22px;padding:28px 24px;max-width:360px;width:100%;text-align:center;display:grid;gap:16px}
+.overlay .box p{margin:0;font-size:20px;font-weight:900}
+@media(max-width:600px){
+  .tabs{position:fixed;top:auto;bottom:0;left:0;right:0;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-bottom:0}
+  .tabs .brand{display:none}.tabs button{flex:1;padding:8px 4px}
+  body{padding-bottom:84px}
+  .homegrid{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap">
+<nav class="tabs" aria-label="分頁">
+  <span class="brand">JJ <i>&amp;</i> Mar</span>
+  <button type="button" data-tab="home">我們</button>
+  <button type="button" data-tab="free">空檔</button>
+  <button type="button" data-tab="wish">許願池</button>
+  <button type="button" data-tab="set">設定</button>
+</nav>
+
+<main class="wrap">
+  <section class="view" data-view="home">
     <div class="hero">
       <figure class="photo">
         <img id="pimg" alt="JJ 和 Mar 的合照" hidden>
@@ -145,46 +185,31 @@ details ol{padding-left:1.3em;margin-top:0}
         <figcaption>JJ ♡ Mar</figcaption>
       </figure>
       <div>
-        <p class="names">JJ<span>&amp;</span>Mar</p>
         <p class="days">在一起第 <b id="dn"></b> 天</p>
-        <p class="since">從 2026 年 11 月 15 日（民國 115 年）開始</p>
+        <p class="since">2026.11.15（民國 115 年）開始</p>
         <p class="next" id="next"></p>
       </div>
     </div>
-    <hr class="sep">
-    <h1>我們什麼時候有空？</h1>
-    <p class="lede">兩個人各自丟進自己的 Google 日曆匯出檔，下面會<b>分開</b>列出你們兩個的行程，第三條是兩邊都空著的時間。想去的地方寫進許願池，就能直接排進空檔。</p>
-    <p class="mode" id="mode">連線中…</p>
-    <div class="people" id="people"></div>
-  </div>
-</header>
+    <div class="homegrid">
+      <div class="panel"><h2>接下來的約會</h2><div id="homeDates"></div></div>
+      <div class="panel"><h2>最近的共同空檔</h2><div id="homeFree"></div></div>
+    </div>
+  </section>
 
-<main class="wrap">
-  <div class="controls">
-    <div class="ctl">從哪天開始<input type="date" id="from"></div>
-    <div class="ctl">往後看
-      <select id="days"><option value="7">7 天</option><option value="14">14 天</option><option value="30">30 天</option><option value="60">60 天</option></select></div>
-    <div class="ctl">平日可約<div class="row"><input type="time" id="wd1" step="900"> 到 <input type="time" id="wd2" step="900"></div></div>
-    <div class="ctl">週末可約<div class="row"><input type="time" id="we1" step="900"> 到 <input type="time" id="we2" step="900"></div></div>
-    <div class="ctl">至少要
-      <select id="min"><option value="60">1 小時</option><option value="90">1.5 小時</option><option value="120">2 小時</option><option value="180">3 小時</option><option value="240">4 小時</option></select></div>
-    <div class="ctl">行程前後留
-      <select id="buf"><option value="0">不用留</option><option value="15">15 分鐘</option><option value="30">30 分鐘</option><option value="60">1 小時</option></select></div>
-    <div class="ctl"><label class="inline"><input type="checkbox" id="allday"> 全天行程算忙碌</label></div>
-  </div>
-
-  <section style="padding-top:24px">
-    <div class="summary"><p class="big" id="big"></p><div class="legend" id="legend"></div></div>
+  <section class="view" data-view="free" hidden>
+    <div class="vhead"><h2 class="big" id="big"></h2></div>
+    <p class="setsum"><span id="setSum"></span> <button class="linkbtn" type="button" data-go="set">調整</button></p>
+    <div class="legend" id="legend"></div>
     <p class="note" id="note"></p>
     <div class="axis"><div></div><div></div><div class="ticks" id="ticks"></div></div>
     <div class="grid" id="grid"></div>
-
-    <div class="head2"><h2>共同空檔</h2><button class="btn" id="copy" type="button">複製清單傳給對方</button></div>
+    <div class="head2"><h2>空檔清單</h2><button class="btn" id="copy" type="button">複製傳給對方</button></div>
     <div class="cards" id="list"></div>
+  </section>
 
+  <section class="view" data-view="wish" hidden>
     <div class="wishes" id="wishes">
-      <h2>約會許願池</h2>
-      <p class="sub">想去的店、想看的展、想一起做的事，兩個人都可以寫。找到空檔就排進去。</p>
+      <h2 class="big">約會許願池</h2>
       <form class="wform" id="wf">
         <input id="wt" placeholder="想去哪裡、想做什麼" maxlength="60" aria-label="願望" required>
         <input id="wn" placeholder="地點、備註或網址（選填）" maxlength="200" aria-label="備註">
@@ -192,19 +217,35 @@ details ol{padding-left:1.3em;margin-top:0}
       </form>
       <div id="wl"></div>
     </div>
+  </section>
 
+  <section class="view" data-view="set" hidden>
+    <h2 class="big">設定</h2>
+    <p class="mode" id="mode">連線中…</p>
+    <h3>日曆</h3>
+    <div class="people" id="people"></div>
+    <h3>什麼時候可以約</h3>
+    <div class="controls">
+      <div class="ctl">從哪天開始<input type="date" id="from"></div>
+      <div class="ctl">往後看
+        <select id="days"><option value="7">7 天</option><option value="14">14 天</option><option value="30">30 天</option><option value="60">60 天</option></select></div>
+      <div class="ctl">平日<div class="row"><input type="time" id="wd1" step="900"> 到 <input type="time" id="wd2" step="900"></div></div>
+      <div class="ctl">週末<div class="row"><input type="time" id="we1" step="900"> 到 <input type="time" id="we2" step="900"></div></div>
+      <div class="ctl">至少要
+        <select id="min"><option value="60">1 小時</option><option value="90">1.5 小時</option><option value="120">2 小時</option><option value="180">3 小時</option><option value="240">4 小時</option></select></div>
+      <div class="ctl">行程前後留
+        <select id="buf"><option value="0">不用留</option><option value="15">15 分鐘</option><option value="30">30 分鐘</option><option value="60">1 小時</option></select></div>
+      <div class="ctl"><label class="inline"><input type="checkbox" id="allday"> 全天行程算忙碌</label></div>
+    </div>
     <details>
-      <summary>怎麼從 Google 日曆匯出檔案？</summary>
+      <summary>沒有綁定時，怎麼手動上傳日曆？</summary>
       <ol>
-        <li>用<b>電腦</b>打開 Google 日曆網頁版（手機 App 沒有匯出功能）。</li>
-        <li>右上角齒輪 →「設定」→ 左邊選單「匯入／匯出」→ 按「匯出」。</li>
-        <li>會下載一個 .zip 檔，<b>整包直接丟進上面自己的框框</b>就好，不用解壓縮。</li>
-        <li>只想給某一個日曆：設定 → 左邊點那個日曆的名字 →「匯出日曆」。</li>
-        <li>行程有變動時，再匯出一次丟進來，會取代舊的。</li>
+        <li>用電腦打開 Google 日曆網頁版 → 齒輪「設定」→「匯入／匯出」→「匯出」。</li>
+        <li>下載的 .zip 整包丟進上面自己的框框，不用解壓縮。</li>
       </ol>
-      <p>標記為「空閒」或已取消的行程不算忙碌。可約時段的結束時間填 00:00 代表到午夜。</p>
+      <p>標記為「空閒」或已取消的行程不算忙碌。結束時間填 00:00 代表到午夜。</p>
     </details>
-    <p class="foot">時間以這台裝置的時區顯示（<span id="tzname"></span>）。日曆檔在你的瀏覽器裡解析，接下來四個月的行程（時間和名稱）會存起來給對方看。</p>
+    <p class="foot">時間以這台裝置的時區顯示（<span id="tzname"></span>）。</p>
   </section>
 </main>
 <div class="toast" id="toast" role="status"></div>
@@ -438,9 +479,10 @@ function beMe(me){
   shared=true;freshMine=false;setMode();renderPeople();compute();subscribe();
 }
 function askWho(){
-  $('#people').innerHTML=`<div class="person" style="grid-column:1/-1;text-align:center"><p class="who" style="margin:4px 0">你是誰？選一次就會記住</p>
-    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">${PEOPLE.map(p=>`<button class="btn${p==='Mar'?' pink':''}" type="button" data-me="${p}">我是 ${p}</button>`).join('')}</div></div>`;
-  document.querySelectorAll('[data-me]').forEach(b=>b.addEventListener('click',()=>beMe(b.dataset.me)));
+  const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="選擇身分"><p>你是誰？</p><div style="display:flex;gap:12px;justify-content:center">${PEOPLE.map(p=>`<button class="btn${p==='Mar'?' pink':''}" type="button" data-me="${p}">我是 ${p}</button>`).join('')}</div><span class="l" style="color:var(--mut);font-size:14px">選一次就會記住</span></div>`;
+  document.body.appendChild(o);
+  o.querySelectorAll('[data-me]').forEach(b=>b.addEventListener('click',()=>{o.remove();beMe(b.dataset.me)}));
   $('#mode').textContent='共用連結：先選你是誰。';
 }
 (async()=>{
@@ -567,7 +609,17 @@ function render(){
   if(seats.some(p=>p.demo))notes.push('畫面上有範例行事曆，丟進真的日曆檔就會換掉。');
   if(seats[1].waiting)notes.push('對方還沒上傳，目前只用你的行程計算。');
   $('#note').textContent=notes.join(' ');
-  renderLegend();renderList();
+  renderLegend();renderList();renderHome();
+  const w=(a,b)=>`${a}–${b==='00:00'?'24:00':b}`;
+  $('#setSum').textContent=`平日 ${w(S.wd1,S.wd2)}・週末 ${w(S.we1,S.we2)}・至少 ${lenTxt(S.min*6e4)}`;
+}
+function renderHome(){
+  const aw=activeWishes().filter(w=>w.slot.e>Date.now()).sort((a,b)=>a.slot.s-b.slot.s).slice(0,3);
+  $('#homeDates').innerHTML=aw.length?aw.map(w=>`<div class="row1"><b>${esc(w.t)}</b><span>${mdTxt(w.slot.s)} ${hm(w.slot.s)}</span></div>`).join('')
+    :'<div class="empty">還沒排約會。到許願池挑一個願望排進空檔吧。</div>';
+  $('#homeDates').insertAdjacentHTML('beforeend',`<button class="linkbtn more" type="button" data-go="wish">去許願池</button>`);
+  $('#homeFree').innerHTML=(SLOTS.length?SLOTS.slice(0,3).map(x=>`<div class="row1"><b>${mdTxt(x.s)}</b><span>${hm(x.s)}–${hm(x.e,x.s)}・${lenTxt(x.e-x.s)}</span></div>`).join('')
+    :'<div class="empty">最近找不到夠長的共同空檔。</div>')+`<button class="linkbtn more" type="button" data-go="free">看全部空檔</button>`;
 }
 function renderList(){
   const open=WISH.filter(w=>!w.slot&&!w.done);
@@ -598,6 +650,7 @@ function wishCard(w){
     <div class="acts">${del}</div></div>`;
 }
 function renderWishes(){
+  if(document.querySelector('#homeDates'))setTimeout(renderHome,0);
   const sch=WISH.filter(w=>w.slot&&!w.done).sort((a,b)=>a.slot.s-b.slot.s);
   const open=WISH.filter(w=>!w.slot&&!w.done).sort((a,b)=>(b.at||0)-(a.at||0));
   const done=WISH.filter(w=>w.done);
@@ -672,6 +725,17 @@ $('#allday').checked=!!S.allday;$('#allday').addEventListener('change',e=>{S.all
 $('#from').value=`${T0.getFullYear()}-${pad(T0.getMonth()+1)}-${pad(T0.getDate())}`;S.from=$('#from').value;
 $('#from').addEventListener('change',e=>{S.from=e.target.value;compute();renderWishes()});
 try{$('#tzname').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){}
+function show(tab){
+  if(!['home','free','wish','set'].includes(tab))tab='home';
+  document.querySelectorAll('.view').forEach(v=>v.hidden=v.dataset.view!==tab);
+  document.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  try{sessionStorage.setItem(KEY+'.tab',tab)}catch(e){}
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.tab)));
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)show(g.dataset.go)});
+let t0='home';try{t0=sessionStorage.getItem(KEY+'.tab')||'home'}catch(e){}
+show(t0);
 setMode();renderPeople();compute();renderWishes();
 }
 </script>
