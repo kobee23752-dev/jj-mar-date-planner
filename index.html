@@ -164,12 +164,32 @@ h3{font-size:18px;margin:28px 0 12px}
   body{padding-bottom:84px}
   .homegrid{grid-template-columns:minmax(0,1fr)}
 }
+
+/* 行事曆 */
+.calhead{display:flex;align-items:center;gap:12px;margin-bottom:12px}.calhead .big{margin:0;flex:1;text-align:center}
+.nav{font:inherit;font-size:26px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.seg{display:flex;background:var(--off);border-radius:99px;padding:4px;gap:4px;margin:0 auto 16px;max-width:420px}
+.seg button{flex:1;font:inherit;font-weight:700;font-size:16px;border:0;background:none;color:var(--mut);border-radius:99px;min-height:40px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 2px 8px -4px rgba(120,40,60,.4)}
+.seg i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.month .wh{text-align:center;font-size:13px;color:var(--mut);padding:4px 0}
+.cell{font:inherit;min-height:64px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:5px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.cell.out{opacity:.35}.cell.today .n{background:var(--wish);color:#fff;border-radius:99px;padding:0 6px}
+.cell.sel{outline:2px solid var(--ink);outline-offset:-1px}
+.cell .n{font-weight:700;font-size:14px;align-self:flex-start}
+.cell .ev{font-size:12px;line-height:1.35;color:#fff;border-radius:4px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .ev.a{background:var(--a)}.cell .ev.b{background:var(--b)}.cell .more2{font-size:12px;color:var(--mut)}
+.evrow{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;padding:12px 14px;border-left:5px solid var(--a);background:var(--off);border-radius:10px;margin-bottom:8px}
+.evrow.b{border-left-color:var(--b)}.evrow .tm{font-weight:700;white-space:nowrap}.evrow .who{color:var(--mut);font-size:14px}
+@media(max-width:600px){.cell{min-height:52px;padding:3px}.cell .ev{font-size:0;height:6px;padding:0}.evrow{grid-template-columns:96px minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <nav class="tabs" aria-label="分頁">
   <span class="brand">JJ <i>&amp;</i> Mar</span>
   <button type="button" data-tab="home">我們</button>
+  <button type="button" data-tab="cal">行事曆</button>
   <button type="button" data-tab="free">空檔</button>
   <button type="button" data-tab="wish">許願池</button>
   <button type="button" data-tab="set">設定</button>
@@ -194,6 +214,14 @@ h3{font-size:18px;margin:28px 0 12px}
       <div class="panel"><h2>接下來的約會</h2><div id="homeDates"></div></div>
       <div class="panel"><h2>最近的共同空檔</h2><div id="homeFree"></div></div>
     </div>
+  </section>
+
+  <section class="view" data-view="cal" hidden>
+    <div class="calhead"><button class="nav" type="button" id="calPrev" aria-label="上個月">‹</button><h2 class="big" id="calTitle"></h2><button class="nav" type="button" id="calNext" aria-label="下個月">›</button></div>
+    <div class="seg" id="calWho" role="group" aria-label="要看誰的行事曆"></div>
+    <div class="month" id="month"></div>
+    <h3 id="dayTitle"></h3>
+    <div id="dayList"></div>
   </section>
 
   <section class="view" data-view="free" hidden>
@@ -609,7 +637,7 @@ function render(){
   if(seats.some(p=>p.demo))notes.push('畫面上有範例行事曆，丟進真的日曆檔就會換掉。');
   if(seats[1].waiting)notes.push('對方還沒上傳，目前只用你的行程計算。');
   $('#note').textContent=notes.join(' ');
-  renderLegend();renderList();renderHome();
+  renderLegend();renderList();renderHome();renderCal();
   const w=(a,b)=>`${a}–${b==='00:00'?'24:00':b}`;
   $('#setSum').textContent=`平日 ${w(S.wd1,S.wd2)}・週末 ${w(S.we1,S.we2)}・至少 ${lenTxt(S.min*6e4)}`;
 }
@@ -683,6 +711,33 @@ function onChange(e){
 }
 for(const id of ['#wl','#list']){$(id).addEventListener('click',onClick);$(id).addEventListener('change',onChange)}
 
+/* ---------- 行事曆 ---------- */
+let calM=new Date(T0.getFullYear(),T0.getMonth(),1),calSel=T0.getTime(),calWho='both';
+const dayEvents=(i,ds)=>{const de=new Date(new Date(ds).getFullYear(),new Date(ds).getMonth(),new Date(ds).getDate()+1).getTime();return seats[i].items.filter(x=>x.s<de&&x.e>ds)};
+function renderCal(){
+  const who=calWho==='both'?[0,1]:[+calWho];
+  $('#calTitle').textContent=`${calM.getFullYear()} 年 ${calM.getMonth()+1} 月`;
+  $('#calWho').innerHTML=[[0,seats[0].name,'var(--a)'],[1,seats[1].name,'var(--b)'],['both','兩人','']].map(([k,n,c])=>`<button type="button" data-who="${k}" aria-pressed="${String(calWho)===String(k)}">${c?`<i style="background:${c}"></i>`:''}${esc(n)}</button>`).join('');
+  const first=new Date(calM),start=new Date(first.getFullYear(),first.getMonth(),1-first.getDay());
+  let h=WD.map(w=>`<div class="wh">${w}</div>`).join('');
+  for(let k=0;k<42;k++){
+    const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+k),ds=d.getTime();
+    if(k===35&&d.getMonth()!==first.getMonth())break;
+    const evs=who.flatMap(i=>dayEvents(i,ds).map(x=>({...x,i}))).sort((a,b)=>a.s-b.s);
+    h+=`<button type="button" class="cell${d.getMonth()!==first.getMonth()?' out':''}${ds===T0.getTime()?' today':''}${ds===calSel?' sel':''}" data-day="${ds}" aria-label="${d.getMonth()+1}月${d.getDate()}日，${evs.length} 個行程"><span class="n">${d.getDate()}</span>${evs.slice(0,3).map(x=>`<span class="ev ${x.i?'b':'a'}">${esc(x.t||'忙碌')}</span>`).join('')}${evs.length>3?`<span class="more2">+${evs.length-3}</span>`:''}</button>`;
+  }
+  $('#month').innerHTML=h;
+  const sd=new Date(calSel);
+  $('#dayTitle').textContent=`${sd.getMonth()+1} 月 ${sd.getDate()} 日（${WD[sd.getDay()]}）`;
+  const evs=who.flatMap(i=>dayEvents(i,calSel).map(x=>({...x,i}))).sort((a,b)=>a.a-b.a||a.s-b.s);
+  $('#dayList').innerHTML=evs.length?evs.map(x=>`<div class="evrow${x.i?' b':''}"><div class="tm">${x.a?'全天':hm(Math.max(x.s,calSel))+'–'+hm(x.e,x.s)}</div><div><div>${esc(x.t||'忙碌')}</div>${who.length>1?`<div class="who">${esc(seats[x.i].name)}</div>`:''}</div></div>`).join('')
+    :`<div class="empty">${who.length>1?'兩個人':esc(seats[who[0]].name)}這天沒有行程</div>`;
+}
+$('#calWho').addEventListener('click',e=>{const b=e.target.closest('[data-who]');if(b){calWho=b.dataset.who;renderCal()}});
+$('#month').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;calSel=+b.dataset.day;const d=new Date(calSel);if(d.getMonth()!==calM.getMonth())calM=new Date(d.getFullYear(),d.getMonth(),1);renderCal()});
+$('#calPrev').addEventListener('click',()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);renderCal()});
+$('#calNext').addEventListener('click',()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);renderCal()});
+
 /* ---------- 合照與天數 ---------- */
 let assets=null;
 (function(){
@@ -726,7 +781,7 @@ $('#from').value=`${T0.getFullYear()}-${pad(T0.getMonth()+1)}-${pad(T0.getDate()
 $('#from').addEventListener('change',e=>{S.from=e.target.value;compute();renderWishes()});
 try{$('#tzname').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){}
 function show(tab){
-  if(!['home','free','wish','set'].includes(tab))tab='home';
+  if(!['home','cal','free','wish','set'].includes(tab))tab='home';
   document.querySelectorAll('.view').forEach(v=>v.hidden=v.dataset.view!==tab);
   document.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   try{sessionStorage.setItem(KEY+'.tab',tab)}catch(e){}
