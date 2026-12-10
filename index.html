@@ -634,14 +634,20 @@ function renderLanesOnly(){
   const aw=activeWishes();
   $('#grid').innerHTML=DAYS.map(D=>{
     const L=t=>pct(t,D.ax).toFixed(2),Wd=(a,b)=>(pct(b,D.ax)-pct(a,D.ax)).toFixed(2);
-    const lane=(p,i)=>p.items.filter(x=>x.e>D.ax[0]&&x.s<D.ax[1]).map(x=>{
-      const w=Wd(x.s,x.e),tip=`${esc(p.name)}：${x.a?'全天':hm(x.s)+'–'+hm(x.e,x.s)}${x.t?' '+esc(x.t):''}`;
-      return`<div class="bz ${i?'b':'a'}${x.a&&!S.allday?' ad':''}" style="left:${L(x.s)}%;width:${w}%" title="${tip}">${S.showT&&w>6?esc(x.t):''}</div>`}).join('');
+    const lane=(p,i)=>{
+      const ends=[],its=p.items.filter(x=>x.e>D.ax[0]&&x.s<D.ax[1]).slice().sort((a,b)=>a.s-b.s||b.e-a.e);
+      const html=its.map(x=>{
+        let r=ends.findIndex(e=>e<=x.s);if(r<0){r=ends.length;ends.push(0)}ends[r]=x.e;
+        const w=Wd(x.s,x.e),tip=`${esc(p.name)}：${x.a?'全天':hm(x.s)+'–'+hm(x.e,x.s)}${x.t?' '+esc(x.t):''}`;
+        return`<div class="bz ${i?'b':'a'}${x.a&&!S.allday?' ad':''}" style="left:${L(x.s)}%;width:${w}%;top:${r*25}px;bottom:auto;height:22px" title="${tip}">${S.showT&&w>6?esc(x.t):''}</div>`}).join('');
+      return{html,h:Math.max(1,ends.length)*25-3};
+    };
+    const A=lane(seats[0],0),B=lane(seats[1],1);
     const wishes=aw.filter(w=>w.slot.e>D.ax[0]&&w.slot.s<D.ax[1]).map(w=>`<div class="wb" style="left:${L(w.slot.s)}%;width:${Wd(w.slot.s,w.slot.e)}%" title="${esc(w.t)}">${esc(w.t)}</div>`).join('');
     return`<div class="day"><div class="dl${D.wk?' wk':''}">${D.d.getMonth()+1}/${D.d.getDate()}<small>週${WD[D.d.getDay()]}</small></div>
-      <div class="ln"><span>${esc(seats[0].name)}</span><span>${esc(seats[1].name)}</span><span>一起</span></div>
+      <div class="ln"><span style="height:${A.h}px">${esc(seats[0].name)}</span><span style="height:${B.h}px">${esc(seats[1].name)}</span><span>一起</span></div>
       <div class="track" style="--h:${AX[1]-AX[0]}"><div class="win" style="left:${L(D.win[0])}%;width:${Wd(D.win[0],D.win[1])}%"></div><div class="gl"></div>
-        <div class="lane">${lane(seats[0],0)}</div><div class="lane">${lane(seats[1],1)}</div>
+        <div class="lane" style="height:${A.h}px">${A.html}</div><div class="lane" style="height:${B.h}px">${B.html}</div>
         <div class="lane t">${D.slots.map(([s,e])=>`<div class="slot" style="left:${L(s)}%;width:${Wd(s,e)}%" title="${hm(s)}–${hm(e,s)}"><span>${hm(s)}–${hm(e,s)}</span></div>`).join('')}${wishes}</div>
       </div></div>`}).join('');
 }
