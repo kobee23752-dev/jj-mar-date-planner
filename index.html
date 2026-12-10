@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>約會空檔小幫手</title>
+<meta name="claude:search" content="兩個人各自上傳 Google 日曆匯出檔（.ics 或 .zip），網頁把雙方行程分成兩條時間軸並排顯示，第三條標出兩人都有空的時段。還有一個共用的約會許願池，可以寫下想去的地方，再排進共同空檔或加到 Google 日曆。類似 When2meet 加上情侶約會清單。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 溫柔、輕鬆，像兩個人一起翻手帳
+   IDEA: 兩張週計畫表並排，第三排是兩人都空白的地方，再把願望貼上去
+   PICTURE: 每天三條時間軸：藍色我、珊瑚色對方、黃色一起有空，排好的約會是粉紅標籤
+   COLOUR and TYPE: 白底、玫瑰粉頁首色帶，藍／珊瑚／陽光黃／粉紅；Zen Maru Gothic 圓體
+   LAYOUT: 頁首兩人上傳卡，設定列，大時間軸，空檔清單，許願池 */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#17121b);--ink:light-dark(#2b2231,#f4eff6);--mut:light-dark(#7a6c80,#ab9fb2);
+  --band:light-dark(#ffe3df,#2c1a21);--card:light-dark(#ffffff,#211a26);--line:light-dark(#efe4ea,#362c3d);
+  --off:light-dark(#f4eff3,#1c161f);--a:#3b72e0;--b:#ff6f5e;--free:#ffc83a;--freeInk:#3a2a00;--wish:#e8457f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band);padding:clamp(24px,4vw,52px) max(5vw,16px) clamp(20px,3vw,36px)}
+main{padding:0 max(5vw,16px) 48px}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,56px);align-items:center;margin-bottom:clamp(28px,4vw,48px)}
+.photo{position:relative;margin:0;background:#fff;padding:12px 12px 44px;border-radius:6px;box-shadow:0 18px 40px -18px rgba(90,20,40,.45),0 2px 0 rgba(0,0,0,.06);transform:rotate(-2.5deg);max-width:380px;justify-self:center;width:100%}
+.photo img,.photo .ph{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:3px;background:#f3e9ec}
+.photo .ph{display:flex;align-items:center;justify-content:center;color:#9a8790;text-align:center;padding:16px}
+.photo figcaption{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#6b5560;font-size:15px}
+.pbtn{position:absolute;right:20px;top:20px;background:rgba(255,255,255,.92);color:#2b2231;border-radius:99px;padding:6px 14px;font-size:14px;font-weight:700;cursor:pointer;min-height:36px;display:flex;align-items:center}
+.pbtn input{position:absolute;opacity:0;width:1px;height:1px}
+.pbtn:focus-within{outline:3px solid var(--a)}
+.names{font-size:clamp(22px,3vw,30px);font-weight:900;margin:0;color:var(--wish)}
+.names span{color:var(--mut);font-weight:500;margin:0 .2em}
+.days{font-size:clamp(34px,6vw,64px);font-weight:900;line-height:1.05;margin:6px 0 10px;text-wrap:balance}
+.days b{font-size:1.6em;color:var(--wish);font-variant-numeric:tabular-nums}
+.since{margin:0;color:var(--mut)}
+.next{margin:14px 0 0;display:inline-block;background:var(--card);border-radius:99px;padding:6px 16px;font-weight:700}
+.sep{border:0;border-top:2px dashed light-dark(#f4c3c0,#4a2c36);margin:0 0 clamp(20px,3vw,32px)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 8px;font-weight:900;text-wrap:balance}
+.lede{margin:0 0 18px;color:var(--mut);max-width:64ch}.lede b{color:var(--ink)}
+.mode{font-size:14px;margin:-8px 0 16px;color:var(--mut)}
+.people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.person{background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:0 2px 0 rgba(0,0,0,.05),0 8px 24px -14px rgba(120,40,60,.35);display:grid;gap:10px;align-content:start}
+.person .top{display:flex;align-items:center;gap:10px}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.person input[type=text]{flex:1;font:inherit;font-weight:700;font-size:17px;border:0;border-bottom:2px dashed var(--line);background:none;color:var(--ink);padding:4px 2px;min-height:40px}
+.person input[type=text]:focus{outline:none;border-bottom-color:currentColor}
+.person .who{font-weight:700;font-size:17px;flex:1}
+.drop{position:relative;display:flex;align-items:center;justify-content:center;min-height:64px;border:2px dashed var(--line);border-radius:14px;cursor:pointer;color:var(--mut);text-align:center;padding:8px;transition:background .2s}
+.drop:hover,.drop.over{background:var(--off);color:var(--ink)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop:focus-within{outline:3px solid var(--a);outline-offset:2px}
+.wait{min-height:64px;border-radius:14px;background:var(--off);color:var(--mut);display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 12px;font-size:15px}
+.status{font-size:14px;color:var(--mut);display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:28px}
+.chip{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--off);color:var(--ink)}
+.chip.ok{background:#e3f6e8;color:#1d6b35}
+.small{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut);min-height:32px}
+.small input{width:18px;height:18px;accent-color:var(--a)}
+.linkbtn{font:inherit;font-size:14px;background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;padding:4px;min-height:32px}
+.controls{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:flex-end;border-bottom:1px solid var(--line);padding:20px 0}
+.ctl{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.ctl .row{display:flex;align-items:center;gap:6px;color:var(--ink)}
+.ctl input,.ctl select,.wform input,.sel{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-height:44px}
+.ctl input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--b)}
+.ctl label.inline{display:flex;gap:8px;align-items:center;color:var(--ink);min-height:44px}
+.summary{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+.big{font-size:clamp(26px,3.6vw,36px);font-weight:900;line-height:1.15;margin:0;text-wrap:balance}
+.big em{font-style:normal;background:linear-gradient(transparent 58%,var(--free) 58%);padding:0 2px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:18px;height:10px;border-radius:3px;display:inline-block}
+.note{font-size:13px;color:var(--mut);margin:-4px 0 14px}
+.grid{display:grid;gap:8px}
+.day,.axis{display:grid;grid-template-columns:62px 72px minmax(0,1fr);gap:8px;align-items:center}
+.dl{font-weight:700;font-size:15px;white-space:nowrap;line-height:1.2}
+.dl small{display:block;font-weight:500;font-size:13px;color:var(--mut)}
+.dl.wk{color:var(--b)}
+.ln{display:grid;gap:3px;font-size:13px;color:var(--mut);line-height:22px}
+.ln span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:22px}
+.ln span:last-child{height:26px;line-height:26px}
+.track{position:relative;display:grid;gap:3px;padding:3px 0;background:var(--off);border-radius:10px;overflow:hidden}
+.track .win{position:absolute;top:0;bottom:0;background:var(--card);border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.lane{position:relative;height:22px}.lane.t{height:26px}
+.bz{position:absolute;top:0;bottom:0;border-radius:5px;color:#fff;font-size:13px;line-height:22px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bz.a{background:var(--a)}.bz.b{background:var(--b)}.bz.ad{opacity:.55}
+.slot{position:absolute;top:0;bottom:0;background:var(--free);color:var(--freeInk);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;animation:pop .5s ease-out both}
+.wb{position:absolute;top:3px;bottom:3px;background:var(--wish);color:#fff;border-radius:99px;font-size:13px;font-weight:700;line-height:20px;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}
+@keyframes pop{from{transform:scaleY(.4);opacity:0}}
+@media (prefers-reduced-motion:reduce){.slot{animation:none}}
+.axis{font-size:13px;color:var(--mut);margin-bottom:2px}
+.axis .ticks{position:relative;height:18px}
+.axis .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--free);border-radius:14px;padding:12px 14px;display:grid;gap:4px;align-content:start}
+.card.w{border-left-color:var(--wish)}
+.card .d{font-weight:700}
+.card .t{font-size:22px;font-weight:900;white-space:nowrap;line-height:1.2}
+.card .l{font-size:14px;color:var(--mut)}
+.card .go{font-weight:700;color:var(--wish)}
+.card a{color:var(--a)}
+.acts{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:14px}
+.acts a,.acts .linkbtn{min-height:36px;display:inline-flex;align-items:center}
+.sel{font-size:15px;min-height:40px;width:100%}
+.btn{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:99px;padding:10px 20px;min-height:44px;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.pink{background:var(--wish);color:#fff}
+.btn:focus-visible,.linkbtn:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.head2{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:40px}
+h2{font-size:26px;margin:0;line-height:1.2}
+.sub{color:var(--mut);margin:4px 0 0}
+.empty{padding:24px;text-align:center;color:var(--mut);background:var(--off);border-radius:14px;grid-column:1/-1}
+.wishes{background:var(--band);border-radius:22px;padding:clamp(18px,3vw,32px);margin-top:44px}
+.wform{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) auto;gap:10px;margin:16px 0 4px}
+.grp{font-size:15px;font-weight:700;margin:20px 0 0;color:var(--mut)}
+.custom{display:flex;gap:6px;flex-wrap:wrap}
+.custom input{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:6px;min-height:40px;background:var(--card);color:var(--ink)}
+details{background:var(--off);border-radius:14px;padding:4px 18px;margin-top:20px}
+.wishes details{background:var(--card)}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details ol{padding-left:1.3em;margin-top:0}
+.foot{font-size:14px;color:var(--mut);margin-top:20px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+@media(max-width:600px){
+  .people,.hero{grid-template-columns:minmax(0,1fr)}
+  .photo{max-width:300px}.hero>div:last-child{text-align:center}
+  .day,.axis{grid-template-columns:44px minmax(0,1fr);gap:6px}
+  .ln,.axis>div:nth-child(2){display:none}
+  .dl{font-size:14px}.axis .ticks span.odd{display:none}
+  .slot span,.bz{font-size:0}
+  .wform{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="hero">
+      <figure class="photo">
+        <img id="pimg" alt="JJ 和 Mar 的合照" hidden>
+        <div class="ph" id="ph">點右上角「放合照」，選一張你們的照片</div>
+        <label class="pbtn" id="pbtn"><span id="pbtnT">放合照</span><input type="file" id="pfile" accept="image/*"></label>
+        <figcaption>JJ ♡ Mar</figcaption>
+      </figure>
+      <div>
+        <p class="names">JJ<span>&amp;</span>Mar</p>
+        <p class="days">在一起第 <b id="dn"></b> 天</p>
+        <p class="since">從 2026 年 11 月 15 日（民國 115 年）開始</p>
+        <p class="next" id="next"></p>
+      </div>
+    </div>
+    <hr class="sep">
+    <h1>我們什麼時候有空？</h1>
+    <p class="lede">兩個人各自丟進自己的 Google 日曆匯出檔，下面會<b>分開</b>列出你們兩個的行程，第三條是兩邊都空著的時間。想去的地方寫進許願池，就能直接排進空檔。</p>
+    <p class="mode" id="mode">連線中…</p>
+    <div class="people" id="people"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="controls">
+    <div class="ctl">從哪天開始<input type="date" id="from"></div>
+    <div class="ctl">往後看
+      <select id="days"><option value="7">7 天</option><option value="14">14 天</option><option value="30">30 天</option><option value="60">60 天</option></select></div>
+    <div class="ctl">平日可約<div class="row"><input type="time" id="wd1" step="900"> 到 <input type="time" id="wd2" step="900"></div></div>
+    <div class="ctl">週末可約<div class="row"><input type="time" id="we1" step="900"> 到 <input type="time" id="we2" step="900"></div></div>
+    <div class="ctl">至少要
+      <select id="min"><option value="60">1 小時</option><option value="90">1.5 小時</option><option value="120">2 小時</option><option value="180">3 小時</option><option value="240">4 小時</option></select></div>
+    <div class="ctl">行程前後留
+      <select id="buf"><option value="0">不用留</option><option value="15">15 分鐘</option><option value="30">30 分鐘</option><option value="60">1 小時</option></select></div>
+    <div class="ctl"><label class="inline"><input type="checkbox" id="allday"> 全天行程算忙碌</label></div>
+  </div>
+
+  <section style="padding-top:24px">
+    <div class="summary"><p class="big" id="big"></p><div class="legend" id="legend"></div></div>
+    <p class="note" id="note"></p>
+    <div class="axis"><div></div><div></div><div class="ticks" id="ticks"></div></div>
+    <div class="grid" id="grid"></div>
+
+    <div class="head2"><h2>共同空檔</h2><button class="btn" id="copy" type="button">複製清單傳給對方</button></div>
+    <div class="cards" id="list"></div>
+
+    <div class="wishes" id="wishes">
+      <h2>約會許願池</h2>
+      <p class="sub">想去的店、想看的展、想一起做的事，兩個人都可以寫。找到空檔就排進去。</p>
+      <form class="wform" id="wf">
+        <input id="wt" placeholder="想去哪裡、想做什麼" maxlength="60" aria-label="願望" required>
+        <input id="wn" placeholder="地點、備註或網址（選填）" maxlength="200" aria-label="備註">
+        <button class="btn pink" type="submit">許願</button>
+      </form>
+      <div id="wl"></div>
+    </div>
+
+    <details>
+      <summary>怎麼從 Google 日曆匯出檔案？</summary>
+      <ol>
+        <li>用<b>電腦</b>打開 Google 日曆網頁版（手機 App 沒有匯出功能）。</li>
+        <li>右上角齒輪 →「設定」→ 左邊選單「匯入／匯出」→ 按「匯出」。</li>
+        <li>會下載一個 .zip 檔，<b>整包直接丟進上面自己的框框</b>就好，不用解壓縮。</li>
+        <li>只想給某一個日曆：設定 → 左邊點那個日曆的名字 →「匯出日曆」。</li>
+        <li>行程有變動時，再匯出一次丟進來，會取代舊的。</li>
+      </ol>
+      <p>標記為「空閒」或已取消的行程不算忙碌。可約時段的結束時間填 00:00 代表到午夜。</p>
+    </details>
+    <p class="foot">時間以這台裝置的時區顯示（<span id="tzname"></span>）。日曆檔在你的瀏覽器裡解析，只把接下來四個月的忙碌時段存起來給對方看；行程名稱要不要給對方看，由你自己勾選。</p>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha512-XMVd28F1oH/O71fzwBnV7HucLxVwtxf26XV8P4wPk26EDxuGZ91N8bsOttmnomcCD3CS5ZMRL50H0GgOHvegtg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const WD=['日','一','二','三','四','五','六'];
+const COL=['var(--a)','var(--b)'];
+const KEY='datefinder.v1';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* ---------- 時區換算 ---------- */
+const fmtCache={};
+function tzOffset(ms,tz){
+  if(!(tz in fmtCache)){try{fmtCache[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})}catch(e){fmtCache[tz]=null}}
+  const f=fmtCache[tz];if(!f)return null;
+  const p={};for(const x of f.formatToParts(new Date(ms)))p[x.type]=x.value;
+  return Date.UTC(+p.year,p.month-1,+p.day,+p.hour%24,+p.minute,+p.second)-ms;
+}
+function dtMs(p){
+  if(p.kind==='utc')return Date.UTC(p.y,p.mo-1,p.d,p.h,p.mi,p.s);
+  if(p.kind==='tz'){const g=Date.UTC(p.y,p.mo-1,p.d,p.h,p.mi,p.s);const o=tzOffset(g,p.tz);
+    if(o!==null){let t=g-o;const o2=tzOffset(t,p.tz);if(o2!==o)t=g-o2;return t}}
+  return new Date(p.y,p.mo-1,p.d,p.h,p.mi,p.s).getTime();
+}
+
+/* ---------- 解析 .ics ---------- */
+function parseDT(val,params){
+  const m=/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/.exec(val.trim());if(!m)return null;
+  const y=+m[1],mo=+m[2],d=+m[3];
+  if(!m[4]||params.VALUE==='DATE')return{allDay:true,y,mo,d,h:0,mi:0,s:0,kind:'local'};
+  return{allDay:false,y,mo,d,h:+m[4],mi:+m[5],s:+(m[6]||0),kind:m[7]?'utc':(params.TZID?'tz':'local'),tz:params.TZID};
+}
+function parseDur(v){const m=/^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(v.trim());if(!m)return 0;
+  return(m[1]==='-'?-1:1)*(((+m[2]||0)*7+(+m[3]||0))*864e5+(+m[4]||0)*36e5+(+m[5]||0)*6e4+(+m[6]||0)*1e3)}
+const unesc=v=>v.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1');
+function parseICS(txt){
+  const lines=txt.replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,'').split('\n');
+  const out=[];let cur=null,sub=0;
+  for(const l of lines){
+    if(/^BEGIN:VEVENT\s*$/i.test(l)){cur={ex:[]};sub=0;continue}
+    if(!cur)continue;
+    if(/^END:VEVENT\s*$/i.test(l)){if(cur.start)out.push(cur);cur=null;continue}
+    if(/^BEGIN:/i.test(l)){sub++;continue}
+    if(/^END:/i.test(l)){sub--;continue}
+    if(sub>0)continue;
+    const i=l.indexOf(':');if(i<0)continue;
+    const head=l.slice(0,i).split(';'),val=l.slice(i+1),name=head[0].toUpperCase(),pr={};
+    for(const p of head.slice(1)){const j=p.indexOf('=');if(j>0)pr[p.slice(0,j).toUpperCase()]=p.slice(j+1).replace(/^"|"$/g,'')}
+    if(name==='DTSTART')cur.start=parseDT(val,pr);
+    else if(name==='DTEND')cur.end=parseDT(val,pr);
+    else if(name==='DURATION')cur.dur=parseDur(val);
+    else if(name==='RRULE')cur.rrule=val;
+    else if(name==='EXDATE'){for(const v of val.split(',')){const p=parseDT(v,pr);if(p)cur.ex.push(p)}}
+    else if(name==='RECURRENCE-ID')cur.rid=parseDT(val,pr);
+    else if(name==='UID')cur.uid=val;
+    else if(name==='SUMMARY')cur.title=unesc(val).slice(0,40);
+    else if(name==='STATUS')cur.cancelled=/CANCELLED/i.test(val);
+    else if(name==='TRANSP')cur.free=/TRANSPARENT/i.test(val);
+  }
+  return out.filter(e=>e.start);
+}
+
+/* ---------- 展開重複行程 ---------- */
+const DOW={SU:0,MO:1,TU:2,WE:3,TH:4,FR:5,SA:6};
+function occurrences(s,rule,R0,R1){
+  const r={};for(const kv of rule.split(';')){const [k,v]=kv.split('=');if(v!==undefined)r[k.toUpperCase()]=v}
+  const freq=r.FREQ,iv=Math.max(1,+r.INTERVAL||1),count=r.COUNT?+r.COUNT:Infinity;
+  let until=Infinity;if(r.UNTIL){const u=parseDT(r.UNTIL,{});if(u)until=dtMs(u)+(u.allDay?864e5-1:0)}
+  const byday=r.BYDAY?r.BYDAY.split(',').map(x=>{const m=/^([+-]?\d+)?([A-Z]{2})$/i.exec(x.trim());return m?{n:m[1]?+m[1]:0,w:DOW[m[2].toUpperCase()]}:null}).filter(b=>b&&b.w!==undefined):null;
+  const bymd=r.BYMONTHDAY?r.BYMONTHDAY.split(',').map(Number):null;
+  const base=Date.UTC(s.y,s.mo-1,s.d),sdow=new Date(base).getUTCDay(),startMs=dtMs(s);
+  const out=[];let n=0;
+  for(let k=0;k<40000;k++){
+    let days=[];
+    if(freq==='DAILY'){const d=base+k*iv*864e5;if(!byday||byday.some(b=>b.w===new Date(d).getUTCDay()))days=[d]}
+    else if(freq==='WEEKLY'){const w0=base-((sdow+6)%7)*864e5+k*iv*7*864e5;days=(byday?byday.map(b=>b.w):[sdow]).map(w=>w0+((w+6)%7)*864e5)}
+    else if(freq==='MONTHLY'){const f=new Date(Date.UTC(s.y,s.mo-1+k*iv,1)),Y=f.getUTCFullYear(),M=f.getUTCMonth(),len=new Date(Date.UTC(Y,M+1,0)).getUTCDate();
+      if(byday){for(const b of byday){const all=[];for(let dd=1;dd<=len;dd++)if(new Date(Date.UTC(Y,M,dd)).getUTCDay()===b.w)all.push(dd);
+        const pick=b.n===0?all:[b.n>0?all[b.n-1]:all[all.length+b.n]];for(const dd of pick)if(dd)days.push(Date.UTC(Y,M,dd))}}
+      else for(const md of(bymd||[s.d])){const dd=md>0?md:len+md+1;if(dd>=1&&dd<=len)days.push(Date.UTC(Y,M,dd))}}
+    else if(freq==='YEARLY'){const d=Date.UTC(s.y+k*iv,s.mo-1,s.d);if(new Date(d).getUTCDate()===s.d)days=[d]}
+    else return[s];
+    days.sort((a,b)=>a-b);
+    for(const dm of days){
+      if(dm<base)continue;
+      const dd=new Date(dm),p={...s,y:dd.getUTCFullYear(),mo:dd.getUTCMonth()+1,d:dd.getUTCDate()},t=dtMs(p);
+      if(t<startMs)continue;
+      if(t>until||n>=count||t>R1)return out;
+      n++;if(t>=R0-62*864e5)out.push(p);
+    }
+  }
+  return out;
+}
+/* 回傳 {s,e,t,a}：開始、結束、名稱、是否全天 */
+function toItems(raw,R0,R1){
+  const res=[],over=new Set();
+  for(const e of raw)if(e.rid&&e.uid)over.add(e.uid+'|'+dtMs(e.rid));
+  for(const e of raw){
+    if(e.free||e.cancelled)continue;
+    const s=e.start;let days=1,dur=0;
+    if(s.allDay){if(e.end)days=Math.max(1,Math.round((Date.UTC(e.end.y,e.end.mo-1,e.end.d)-Date.UTC(s.y,s.mo-1,s.d))/864e5))}
+    else{dur=e.end?dtMs(e.end)-dtMs(s):(e.dur||0);if(dur<=0)continue}
+    const ex=new Set(e.ex.map(dtMs));
+    const list=(e.rrule&&!e.rid)?occurrences(s,e.rrule,R0,R1):[s];
+    for(const p of list){
+      const t=dtMs(p);
+      if(ex.has(t))continue;
+      if(e.rrule&&!e.rid&&e.uid&&over.has(e.uid+'|'+t))continue;
+      const st=s.allDay?new Date(p.y,p.mo-1,p.d).getTime():t;
+      const en=s.allDay?new Date(p.y,p.mo-1,p.d+days).getTime():t+dur;
+      if(en>R0&&st<R1)res.push({s:st,e:en,t:e.title||'',a:s.allDay?1:0});
+    }
+  }
+  return res.sort((x,y)=>x.s-y.s).slice(0,2000);
+}
+const merge=a=>{a=a.slice().sort((x,y)=>x[0]-y[0]);const o=[];for(const i of a){const l=o[o.length-1];if(l&&i[0]<=l[1])l[1]=Math.max(l[1],i[1]);else o.push([i[0],i[1]])}return o};
+const T0=new Date();T0.setHours(0,0,0,0);
+const H0=new Date(T0.getFullYear(),T0.getMonth(),T0.getDate()-1).getTime(),H1=new Date(T0.getFullYear(),T0.getMonth(),T0.getDate()+122).getTime();
+
+/* ---------- 範例行事曆 ---------- */
+function demoICS(i){
+  const mon=new Date(T0);mon.setDate(T0.getDate()-((T0.getDay()+6)%7));
+  const D=off=>{const d=new Date(mon);d.setDate(mon.getDate()+off);return`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`};
+  const ev=(id,t,s,e,x='')=>`BEGIN:VEVENT\nUID:${id}\nSUMMARY:${t}\nDTSTART:${s}\nDTEND:${e}\n${x}END:VEVENT\n`;
+  let b='BEGIN:VCALENDAR\nVERSION:2.0\n';
+  if(i===0){
+    b+=ev('a1','上班',D(0)+'T090000',D(0)+'T183000','RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR\n');
+    b+=ev('a2','瑜珈',D(1)+'T193000',D(1)+'T210000','RRULE:FREQ=WEEKLY\n');
+    b+=ev('a3','讀書會',D(2)+'T190000',D(2)+'T213000','RRULE:FREQ=WEEKLY;INTERVAL=2\n');
+    b+=ev('a4','同學聚餐',D(10)+'T190000',D(10)+'T223000');
+    b+='BEGIN:VEVENT\nUID:a5\nSUMMARY:回老家\nDTSTART;VALUE=DATE:'+D(12)+'\nDTEND;VALUE=DATE:'+D(13)+'\nEND:VEVENT\n';
+  }else{
+    b+=ev('b1','上課',D(0)+'T130000',D(0)+'T213000','RRULE:FREQ=WEEKLY;BYDAY=MO,WE\n');
+    b+=ev('b2','打工',D(4)+'T170000',D(4)+'T220000','RRULE:FREQ=WEEKLY\nEXDATE:'+D(11)+'T170000\n');
+    b+=ev('b3','家教',D(5)+'T140000',D(5)+'T180000','RRULE:FREQ=WEEKLY\n');
+    b+=ev('b4','練球',D(6)+'T100000',D(6)+'T120000','RRULE:FREQ=WEEKLY\n');
+    b+=ev('b5','報告討論',D(8)+'T200000',D(8)+'T230000');
+  }
+  return b+'END:VCALENDAR\n';
+}
+const demoSeat=i=>({name:i?'JJ':'Mar',items:toItems(parseICS(demoICS(i)),H0,H1),demo:true,files:0});
+
+/* ---------- 狀態 ---------- */
+const S={days:'14',wd1:'18:30',wd2:'23:00',we1:'10:00',we2:'23:00',min:'120',buf:'30',allday:true,share:false,showT:true};
+let names=['Mar','JJ'];
+try{const sv=JSON.parse(localStorage.getItem(KEY)||'{}');Object.assign(S,sv.S||{});if(sv.names)names=sv.names}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,names}))}catch(e){}};
+const seats=[demoSeat(0),demoSeat(1)];seats[0].name=names[0];seats[1].name=names[1];
+let db=null,myId=null,shared=false,canWrite=true,WISH=[],freshMine=false;
+try{WISH=JSON.parse(localStorage.getItem(KEY+'.w')||'[]')}catch(e){}
+
+/* ---------- 讀檔 ---------- */
+async function readFiles(i,files){
+  let raw=[],n=0,bad=0;
+  for(const f of files){
+    try{
+      if(/\.zip$/i.test(f.name)){
+        if(!window.JSZip){toast('壓縮檔讀取元件沒載入，請先解壓縮再丟 .ics');continue}
+        const z=await JSZip.loadAsync(f);
+        for(const name of Object.keys(z.files)){if(/\.ics$/i.test(name)&&!z.files[name].dir){raw=raw.concat(parseICS(await z.files[name].async('string')));n++}}
+      }else{const txt=await f.text();if(!/BEGIN:VCALENDAR/i.test(txt)){bad++;continue}raw=raw.concat(parseICS(txt));n++}
+    }catch(e){bad++}
+  }
+  if(n===0){toast('沒有讀到日曆檔，請確認是 .ics 或 Google 匯出的 .zip');return}
+  const st=seats[i];st.items=toItems(raw,H0,H1);st.files=n;st.demo=false;st.waiting=false;
+  if(bad)toast(bad+' 個檔案無法讀取，已略過');
+  if(shared&&i===0){freshMine=true;await saveMine()}
+  renderPeople();compute();
+}
+async function saveMine(){
+  const st=seats[0];if(st.demo)return;
+  try{await db.collection('cals').doc(myId).set({name:st.name,at:Date.now(),files:st.files,share:!!S.share,
+    items:st.items.map(x=>({s:x.s,e:x.e,t:S.share?x.t:'',a:x.a}))});toast('已存好，對方打開頁面就看得到')}
+  catch(e){toast('沒有存成功，可能是沒有編輯權限')}
+}
+
+/* ---------- 共用資料 ---------- */
+(async()=>{
+  const timer=setTimeout(()=>{if(!shared)setMode()},10000);
+  try{
+    const c=window.claude;if(!c||!c.use){setMode();return}
+    const [d,u]=await Promise.all([c.use('db'),c.use('user')]);
+    if(!d||!u){setMode();return}
+    db=d;myId=await u.id();if(!myId){setMode();return}
+    try{const w=await u.can('data.write');if(w===false)canWrite=false}catch(e){}
+    shared=true;clearTimeout(timer);setMode();
+    db.collection('cals').onSnapshot(snap=>{
+      const docs=snap.docs.map(x=>({id:x.id,...x.data()}));
+      const mine=docs.find(x=>x.id===myId),other=docs.filter(x=>x.id!==myId).sort((a,b)=>(b.at||0)-(a.at||0))[0];
+      if(!mine&&other&&seats[0].name===other.name){seats[0].name=other.name==='JJ'?'Mar':'JJ';names[0]=seats[0].name;save()}
+      if(mine){const st=seats[0];st.name=mine.name||st.name;st.files=mine.files||0;st.demo=false;st.at=mine.at;if(!freshMine)st.items=(mine.items||[]).map(x=>({...x}))}
+      if(other)seats[1]={name:other.name||'另一半',items:(other.items||[]).map(x=>({...x})),files:other.files||0,demo:false,at:other.at,share:other.share};
+      else seats[1]={name:'另一半',items:[],demo:false,waiting:true};
+      renderPeople();compute();
+    },()=>toast('讀取共用日曆失敗'));
+    try{assets=await c.use('assets')}catch(e){assets=null}
+    db.doc('home/main').onSnapshot(s=>{const d=s.exists?s.data():null;if(d&&d.photo&&/^[\w-]+$/.test(d.photo))showPhoto('/_blob/'+d.photo)},()=>{});
+    db.collection('wishes').onSnapshot(snap=>{WISH=snap.docs.map(x=>({...x.data(),id:x.id}));renderWishes();render()},()=>toast('讀取許願池失敗'));
+  }catch(e){setMode()}
+})();
+function setMode(){
+  $('#mode').textContent=shared?(canWrite?'兩人共用中：你上傳的日曆和許願池，對方打開這個頁面就看得到。':'你目前只能看，請對方把你的權限改成可以互動。')
+    :'目前是單機模式：資料只在這台裝置，兩份日曆都可以在這裡上傳。';
+}
+async function wSet(w){
+  if(shared){try{await db.collection('wishes').doc(w.id).set(w)}catch(e){toast('沒有存成功，可能是沒有編輯權限')}return}
+  const i=WISH.findIndex(x=>x.id===w.id);if(i<0)WISH.push(w);else WISH[i]=w;wLocal();
+}
+async function wDel(id){
+  if(shared){try{await db.collection('wishes').doc(id).delete()}catch(e){toast('刪除失敗')}return}
+  WISH=WISH.filter(x=>x.id!==id);wLocal();
+}
+function wLocal(){try{localStorage.setItem(KEY+'.w',JSON.stringify(WISH))}catch(e){}renderWishes();render()}
+
+/* ---------- 兩人卡片 ---------- */
+function renderPeople(){
+  $('#people').innerHTML=seats.map((p,i)=>{
+    const editable=!shared||i===0;
+    const status=p.waiting?'':p.demo?'<span class="chip">目前是範例資料</span>'
+      :`<span class="chip ok">${p.files?p.files+' 個日曆、':''}${p.items.length} 筆行程</span>${p.at?`<span>更新於 ${new Date(p.at).getMonth()+1}/${new Date(p.at).getDate()}</span>`:''}${!shared?`<button class="linkbtn" type="button" data-clear="${i}">清除</button>`:''}`;
+    return`<div class="person">
+      <div class="top"><span class="dot" style="background:${COL[i]}"></span>
+        ${editable?`<input type="text" id="name${i}" value="${esc(p.name)}" aria-label="名字" maxlength="12">`:`<span class="who">${esc(p.name)}</span>`}
+        ${shared?`<span class="chip">${i?'對方':'你'}</span>`:''}</div>
+      ${editable?`<label class="drop" id="drop${i}"><input type="file" id="file${i}" multiple accept=".ics,.zip,text/calendar,application/zip">
+        <span>把${i&&!shared?'另一半':'你'}的 .ics 或 .zip 拖到這裡，或點一下選檔案</span></label>`
+        :`<div class="wait">${p.waiting?'對方還沒上傳。把這個頁面分享給他，請他打開後丟進自己的日曆檔。':`${esc(p.name)}的行程在下面時間軸的第二條（珊瑚色）${p.share?'':'。對方沒有分享行程名稱，只看得到忙碌時段'}`}</div>`}
+      <div class="status">${status}</div>
+      ${shared&&i===0?`<label class="small"><input type="checkbox" id="share" ${S.share?'checked':''}> 讓對方看到我的行程名稱</label>`:''}
+    </div>`}).join('');
+  seats.forEach((p,i)=>{
+    const n=$('#name'+i);if(!n)return;
+    n.addEventListener('input',e=>{p.name=e.target.value.trim()||(i?'另一半':'我');names[i]=p.name;save();renderLegend();renderLanesOnly()});
+    n.addEventListener('change',()=>{if(shared&&i===0&&!p.demo)db.collection('cals').doc(myId).update({name:p.name}).catch(()=>{});renderPeople()});
+    $('#file'+i).addEventListener('change',e=>{readFiles(i,[...e.target.files]);e.target.value=''});
+    const d=$('#drop'+i);
+    d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over')});
+    d.addEventListener('dragleave',()=>d.classList.remove('over'));
+    d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');readFiles(i,[...e.dataTransfer.files])});
+  });
+  const sh=$('#share');if(sh)sh.addEventListener('change',e=>{S.share=e.target.checked;save();if(!seats[0].demo)saveMine()});
+  document.querySelectorAll('[data-clear]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.clear;const nm=seats[i].name;seats[i]=demoSeat(i);seats[i].name=nm;renderPeople();compute()}));
+}
+function renderLegend(){
+  $('#legend').innerHTML=`<span><i style="background:var(--a)"></i>${esc(seats[0].name)}</span><span><i style="background:var(--b)"></i>${esc(seats[1].name)}</span><span><i style="background:var(--free)"></i>兩人都有空</span><span><i style="background:var(--wish)"></i>排好的約會</span>`;
+}
+
+/* ---------- 計算 ---------- */
+const mins=v=>{const [h,m]=(v||'0:0').split(':').map(Number);return h*60+(m||0)};
+const hm=(t,ref)=>{const d=new Date(t);if(ref!==undefined&&d.getHours()===0&&d.getMinutes()===0&&d.getDate()!==new Date(ref).getDate())return'24:00';return pad(d.getHours())+':'+pad(d.getMinutes())};
+const lenTxt=ms=>{const m=Math.round(ms/6e4),h=Math.floor(m/60),r=m%60;return(h?h+' 小時':'')+(r?(h?' ':'')+r+' 分':'')};
+const mdTxt=d=>{d=new Date(d);return`${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）`};
+const gcal=(t,s,e)=>{const g=x=>new Date(x).toISOString().replace(/[-:]|\.\d{3}/g,'');return`https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=${encodeURIComponent(t)}&amp;dates=${g(s)}/${g(e)}`};
+let DAYS=[],AX=[7,24],SLOTS=[];
+function compute(){
+  const f=S.from?S.from.split('-').map(Number):null;
+  const start=f?new Date(f[0],f[1]-1,f[2]):new Date(T0);
+  const N=+S.days,R0=start.getTime(),R1=new Date(start.getFullYear(),start.getMonth(),start.getDate()+N+1).getTime();
+  const buf=+S.buf*6e4,minLen=+S.min*6e4,now=Date.now();
+  const use=x=>S.allday||!x.a;
+  const both=merge(seats.flatMap(p=>p.items.filter(use).filter(x=>x.e>R0-864e5&&x.s<R1).map(x=>[x.s-buf,x.e+buf])));
+  const W={wd:[mins(S.wd1),mins(S.wd2)],we:[mins(S.we1),mins(S.we2)]};
+  for(const k in W)if(W[k][1]<=W[k][0])W[k][1]+=1440;
+  AX=[Math.min(7,Math.floor(W.wd[0]/60),Math.floor(W.we[0]/60)),Math.max(24,Math.ceil(W.wd[1]/60),Math.ceil(W.we[1]/60))];
+  DAYS=[];
+  for(let i=0;i<N;i++){
+    const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),wk=d.getDay()===0||d.getDay()===6,w=wk?W.we:W.wd;
+    const y=d.getFullYear(),m=d.getMonth(),dd=d.getDate();
+    const ws=new Date(y,m,dd,0,w[0]).getTime(),we=new Date(y,m,dd,0,w[1]).getTime();
+    const a0=new Date(y,m,dd,AX[0]).getTime(),a1=new Date(y,m,dd,AX[1]).getTime();
+    let cur=Math.max(ws,Math.ceil(now/9e5)*9e5);const slots=[];
+    for(const [bs,be] of both){if(be<=cur)continue;if(bs>=we)break;if(bs-cur>=minLen)slots.push([cur,Math.min(bs,we)]);cur=Math.max(cur,be)}
+    if(we-cur>=minLen)slots.push([cur,we]);
+    DAYS.push({d,wk,win:[ws,we],ax:[a0,a1],slots});
+  }
+  SLOTS=DAYS.flatMap(D=>D.slots.map(s=>({s:s[0],e:s[1]})));
+  render();
+}
+
+/* ---------- 時間軸 ---------- */
+const activeWishes=()=>WISH.filter(w=>w.slot&&!w.done);
+function renderLanesOnly(){
+  const pct=(t,ax)=>Math.max(0,Math.min(100,(t-ax[0])/(ax[1]-ax[0])*100));
+  const span=AX[1]-AX[0];
+  let tk='';for(let h=AX[0];h<=AX[1];h+=2)tk+=`<span class="${((h-AX[0])/2)%2?'odd':''}" style="left:${(h-AX[0])/span*100}%">${h%24}</span>`;
+  $('#ticks').innerHTML=tk;
+  const aw=activeWishes();
+  $('#grid').innerHTML=DAYS.map(D=>{
+    const L=t=>pct(t,D.ax).toFixed(2),Wd=(a,b)=>(pct(b,D.ax)-pct(a,D.ax)).toFixed(2);
+    const lane=(p,i)=>p.items.filter(x=>x.e>D.ax[0]&&x.s<D.ax[1]).map(x=>{
+      const w=Wd(x.s,x.e),tip=`${esc(p.name)}：${x.a?'全天':hm(x.s)+'–'+hm(x.e,x.s)}${x.t?' '+esc(x.t):''}`;
+      return`<div class="bz ${i?'b':'a'}${x.a&&!S.allday?' ad':''}" style="left:${L(x.s)}%;width:${w}%" title="${tip}">${S.showT&&w>6?esc(x.t):''}</div>`}).join('');
+    const wishes=aw.filter(w=>w.slot.e>D.ax[0]&&w.slot.s<D.ax[1]).map(w=>`<div class="wb" style="left:${L(w.slot.s)}%;width:${Wd(w.slot.s,w.slot.e)}%" title="${esc(w.t)}">${esc(w.t)}</div>`).join('');
+    return`<div class="day"><div class="dl${D.wk?' wk':''}">${D.d.getMonth()+1}/${D.d.getDate()}<small>週${WD[D.d.getDay()]}</small></div>
+      <div class="ln"><span>${esc(seats[0].name)}</span><span>${esc(seats[1].name)}</span><span>一起</span></div>
+      <div class="track"><div class="win" style="left:${L(D.win[0])}%;width:${Wd(D.win[0],D.win[1])}%"></div>
+        <div class="lane">${lane(seats[0],0)}</div><div class="lane">${lane(seats[1],1)}</div>
+        <div class="lane t">${D.slots.map(([s,e])=>`<div class="slot" style="left:${L(s)}%;width:${Wd(s,e)}%" title="${hm(s)}–${hm(e,s)}"><span>${hm(s)}–${hm(e,s)}</span></div>`).join('')}${wishes}</div>
+      </div></div>`}).join('');
+}
+function render(){
+  renderLanesOnly();
+  const total=SLOTS.reduce((a,x)=>a+x.e-x.s,0);
+  $('#big').innerHTML=SLOTS.length?`接下來 ${DAYS.length} 天，你們有 <em>${SLOTS.length} 段</em>共同空檔，合計 ${lenTxt(total)}`:`接下來 ${DAYS.length} 天，找不到夠長的共同空檔`;
+  const notes=[];
+  if(seats.some(p=>p.demo))notes.push('畫面上有範例行事曆，丟進真的日曆檔就會換掉。');
+  if(seats[1].waiting)notes.push('對方還沒上傳，目前只用你的行程計算。');
+  $('#note').textContent=notes.join(' ');
+  renderLegend();renderList();
+}
+function renderList(){
+  const open=WISH.filter(w=>!w.slot&&!w.done);
+  $('#list').innerHTML=SLOTS.length?SLOTS.map((x,k)=>{
+    const w=activeWishes().find(w=>w.slot.s<x.e&&w.slot.e>x.s);
+    return`<div class="card${w?' w':''}"><div class="d">${mdTxt(x.s)}</div><div class="t">${hm(x.s)}–${hm(x.e,x.s)}</div><div class="l">${lenTxt(x.e-x.s)}</div>
+      ${w?`<div class="go">要去：${esc(w.t)}</div><div class="acts"><a href="${gcal(w.t,w.slot.s,w.slot.e)}" target="_blank" rel="noopener">加到 Google 日曆</a></div>`
+        :open.length?`<select class="sel" data-pick="${k}" aria-label="排一個願望"><option value="">排一個願望進來…</option>${open.map(o=>`<option value="${esc(o.id)}">${esc(o.t)}</option>`).join('')}</select>`
+        :`<div class="acts"><a href="${gcal('約會',x.s,x.e)}" target="_blank" rel="noopener">加到 Google 日曆</a></div>`}
+    </div>`}).join('')
+    :'<div class="empty">試試把「至少要」調短、把可約時段拉長，或縮短行程前後的緩衝時間。</div>';
+}
+
+/* ---------- 許願池 ---------- */
+const linkify=s=>/^https:\/\/\S+$/.test(s)?`<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.replace(/^https:\/\/(www\.)?/,'').slice(0,40))}</a>`:esc(s);
+let confirmDel=null;
+function wishCard(w){
+  const meta=`<div class="l">${w.by?esc(w.by)+' 許的願':''}</div>`;
+  const note=w.n?`<div>${linkify(w.n)}</div>`:'';
+  const del=`<button class="linkbtn" type="button" data-del="${esc(w.id)}">${confirmDel===w.id?'確定刪除？':'刪除'}</button>`;
+  if(w.done)return`<div class="card w"><div class="d">${esc(w.t)}</div>${note}<div class="l">${w.slot?'去過了：'+mdTxt(w.slot.s):'去過了'}</div><div class="acts"><button class="linkbtn" type="button" data-undone="${esc(w.id)}">移回許願池</button>${del}</div></div>`;
+  if(w.slot)return`<div class="card w"><div class="t" style="font-size:19px;white-space:normal">${esc(w.t)}</div>${note}
+    <div class="go">${mdTxt(w.slot.s)} ${hm(w.slot.s)}–${hm(w.slot.e,w.slot.s)}</div>${meta}
+    <div class="acts"><a href="${gcal(w.t,w.slot.s,w.slot.e)}" target="_blank" rel="noopener">加到 Google 日曆</a><button class="linkbtn" type="button" data-unsch="${esc(w.id)}">改時間</button><button class="linkbtn" type="button" data-done="${esc(w.id)}">去過了</button>${del}</div></div>`;
+  return`<div class="card"><div class="t" style="font-size:19px;white-space:normal">${esc(w.t)}</div>${note}${meta}
+    <select class="sel" data-sch="${esc(w.id)}" aria-label="排進空檔"><option value="">排進空檔…</option>${SLOTS.map((x,k)=>`<option value="${k}">${mdTxt(x.s)} ${hm(x.s)}–${hm(x.e,x.s)}</option>`).join('')}<option value="custom">自己選時間</option></select>
+    <div class="custom" id="cu-${esc(w.id)}" hidden><input type="datetime-local" aria-label="開始時間"><select class="sel" style="width:auto" aria-label="多久"><option value="2">2 小時</option><option value="3">3 小時</option><option value="4">4 小時</option><option value="8">一整天</option></select><button class="linkbtn" type="button" data-cust="${esc(w.id)}">確定</button></div>
+    <div class="acts">${del}</div></div>`;
+}
+function renderWishes(){
+  const sch=WISH.filter(w=>w.slot&&!w.done).sort((a,b)=>a.slot.s-b.slot.s);
+  const open=WISH.filter(w=>!w.slot&&!w.done).sort((a,b)=>(b.at||0)-(a.at||0));
+  const done=WISH.filter(w=>w.done);
+  $('#wl').innerHTML=(WISH.length?'':'<div class="empty" style="margin-top:12px">還沒有願望。先寫一個想一起去的地方吧。</div>')
+    +(sch.length?`<p class="grp">已經排好的約會</p><div class="cards">${sch.map(wishCard).join('')}</div>`:'')
+    +(open.length?`<p class="grp">還沒排的願望</p><div class="cards">${open.map(wishCard).join('')}</div>`:'')
+    +(done.length?`<details><summary>去過的地方（${done.length}）</summary><div class="cards" style="margin-bottom:14px">${done.map(wishCard).join('')}</div></details>`:'');
+}
+const findW=id=>WISH.find(w=>w.id===id);
+$('#wf').addEventListener('submit',e=>{
+  e.preventDefault();const t=$('#wt').value.trim();if(!t)return;
+  wSet({id:uid(),t,n:$('#wn').value.trim(),by:seats[0].name,at:Date.now(),slot:null,done:false});
+  $('#wt').value='';$('#wn').value='';$('#wt').focus();
+});
+function onClick(e){
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.del){if(confirmDel===d.del){confirmDel=null;wDel(d.del)}else{confirmDel=d.del;renderWishes()}return}
+  const w=findW(d.unsch||d.done||d.undone||d.cust);if(!w)return;
+  if(d.unsch)wSet({...w,slot:null});
+  else if(d.done)wSet({...w,done:true});
+  else if(d.undone)wSet({...w,done:false,slot:null});
+  else if(d.cust){const box=$('#cu-'+CSS.escape(w.id)),v=box.querySelector('input').value,h=+box.querySelector('select').value;
+    if(!v){toast('請先選開始時間');return}const s=new Date(v).getTime();wSet({...w,slot:{s,e:s+h*36e5}})}
+}
+function onChange(e){
+  const t=e.target,d=t.dataset;
+  if(d.sch){if(t.value==='custom'){$('#cu-'+CSS.escape(d.sch)).hidden=false;return}
+    const x=SLOTS[+t.value],w=findW(d.sch);if(x&&w)wSet({...w,slot:{s:x.s,e:x.e}})}
+  if(d.pick){const x=SLOTS[+d.pick],w=findW(t.value);if(x&&w)wSet({...w,slot:{s:x.s,e:x.e}})}
+}
+for(const id of ['#wl','#list']){$(id).addEventListener('click',onClick);$(id).addEventListener('change',onChange)}
+
+/* ---------- 合照與天數 ---------- */
+let assets=null;
+(function(){
+  const since=new Date(2026,10,15),n=Math.round((T0-since)/864e5)+1;
+  $('#dn').textContent=n>0?n:0;
+  const ms=[50,100,200,300,365,500,730,1000,1095].filter(x=>x>n);
+  if(n<1){$('#next').textContent='還沒開始呢';return}
+  const t=ms[0];if(!t)return;
+  const d=new Date(since);d.setDate(since.getDate()+t-1);
+  const lbl=t===365?'一週年':t===730?'兩週年':t===1095?'三週年':`第 ${t} 天`;
+  $('#next').textContent=`再 ${t-n} 天就是${lbl}（${d.getMonth()+1}/${d.getDate()}）`;
+})();
+function showPhoto(src){const im=$('#pimg');im.src=src;im.hidden=false;$('#ph').hidden=true;$('#pbtnT').textContent='換合照'}
+try{const p=localStorage.getItem(KEY+'.photo');if(p&&p.startsWith('data:image/'))showPhoto(p)}catch(e){}
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok({blob:b,url:c.toDataURL('image/jpeg',.85)}):no(),'image/jpeg',.85)};
+  im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+$('#pfile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let r;try{r=await shrink(f)}catch(_){toast('這張照片打不開，換成 JPG 或 PNG 試試');return}
+  showPhoto(r.url);
+  if(shared&&assets){try{const a=await assets.upload(r.blob);await db.doc('home/main').set({photo:a.id,at:Date.now()});toast('合照換好了，對方也看得到')}catch(_){toast('照片沒有存成功，只在這台裝置顯示')}}
+  else{try{localStorage.setItem(KEY+'.photo',r.url);toast('合照存在這台裝置')}catch(_){toast('照片太大存不下，重新整理後會消失')}}
+});
+
+/* ---------- 其他 ---------- */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)}
+$('#copy').addEventListener('click',async()=>{
+  if(!SLOTS.length){toast('目前沒有空檔可以複製');return}
+  const aw=activeWishes();
+  const txt=[`${seats[0].name}和${seats[1].name}接下來的共同空檔：`,...SLOTS.map(x=>{const w=aw.find(w=>w.slot.s<x.e&&w.slot.e>x.s);return`${mdTxt(x.s)} ${hm(x.s)}–${hm(x.e,x.s)}（${lenTxt(x.e-x.s)}）${w?' 要去：'+w.t:''}`})].join('\n');
+  try{await navigator.clipboard.writeText(txt);toast('已複製，可以貼到 LINE 給對方')}
+  catch(e){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();toast(ok?'已複製，可以貼到 LINE 給對方':'瀏覽器不允許複製，請手動選取清單')}
+});
+for(const id of ['days','wd1','wd2','we1','we2','min','buf']){$('#'+id).value=S[id];$('#'+id).addEventListener('change',e=>{S[id]=e.target.value;save();compute();renderWishes()})}
+$('#allday').checked=!!S.allday;$('#allday').addEventListener('change',e=>{S.allday=e.target.checked;save();compute();renderWishes()});
+$('#from').value=`${T0.getFullYear()}-${pad(T0.getMonth()+1)}-${pad(T0.getDate())}`;S.from=$('#from').value;
+$('#from').addEventListener('change',e=>{S.from=e.target.value;compute();renderWishes()});
+try{$('#tzname').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){}
+setMode();renderPeople();compute();renderWishes();
+}
+</script>
+</body>
+</html>
