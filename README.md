@@ -5,4 +5,4 @@
 - 線上版（Claude Artifact）：https://claude.ai/artifact/U5outbMGpYCunwP6PAJtaX
 - 單一檔案 `index.html`，日曆在瀏覽器內解析。
 
-兩人共用（日曆、許願池、合照）需要在 Claude Artifact 上執行；直接開 `index.html` 會是單機模式，資料只存在這台裝置。
+網址加上 `#r-房間密碼` 會用 Firebase 即時資料庫兩人共用（日曆、許願池、合照）；沒有房間密碼時是單機模式，資料只存在這台裝置。房間密碼不放在這個 repo。

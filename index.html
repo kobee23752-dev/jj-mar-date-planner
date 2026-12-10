@@ -204,11 +204,13 @@ details ol{padding-left:1.3em;margin-top:0}
       </ol>
       <p>標記為「空閒」或已取消的行程不算忙碌。可約時段的結束時間填 00:00 代表到午夜。</p>
     </details>
-    <p class="foot">時間以這台裝置的時區顯示（<span id="tzname"></span>）。日曆檔在你的瀏覽器裡解析，只把接下來四個月的忙碌時段存起來給對方看；行程名稱要不要給對方看，由你自己勾選。</p>
+    <p class="foot">時間以這台裝置的時區顯示（<span id="tzname"></span>）。日曆檔在你的瀏覽器裡解析，接下來四個月的行程（時間和名稱）會存起來給對方看。</p>
   </section>
 </main>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha512-XMVd28F1oH/O71fzwBnV7HucLxVwtxf26XV8P4wPk26EDxuGZ91N8bsOttmnomcCD3CS5ZMRL50H0GgOHvegtg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
 {
@@ -381,13 +383,70 @@ async function readFiles(i,files){
 }
 async function saveMine(){
   const st=seats[0];if(st.demo)return;
-  try{await db.collection('cals').doc(myId).set({name:st.name,at:Date.now(),files:st.files,share:!!S.share,
-    items:st.items.map(x=>({s:x.s,e:x.e,t:S.share?x.t:'',a:x.a}))});toast('已存好，對方打開頁面就看得到')}
+  try{await db.collection('cals').doc(myId).set({name:st.name,at:Date.now(),files:st.files,share:true,
+    items:st.items.map(x=>({s:x.s,e:x.e,t:x.t||'',a:x.a}))});toast('已存好，對方打開頁面就看得到')}
   catch(e){toast('沒有存成功，可能是沒有編輯權限')}
 }
 
 /* ---------- 共用資料 ---------- */
+/* Firebase 設定：這些是公開識別碼，不是密碼。資料的保護靠網址 #r- 後面那串房間密碼。 */
+const FB={databaseURL:'https://jj-mar-dates-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'jj-mar-dates'};
+const PEOPLE=['Mar','JJ'];
+let mode='local';
+function getRoom(){
+  const m=/^#r-([A-Za-z0-9]{20,})$/.exec(location.hash);
+  try{if(m){localStorage.setItem(KEY+'.room',m[1]);return m[1]}const r=localStorage.getItem(KEY+'.room');return r&&/^[A-Za-z0-9]{20,}$/.test(r)?r:null}catch(e){return m?m[1]:null}
+}
+function fbAdapter(root){
+  const snapOf=(v,id)=>({id,exists:v!=null,data:()=>v});
+  return{
+    collection(name){const r=root.child(name);return{
+      onSnapshot(cb,err){r.on('value',s=>{const v=s.val()||{};cb({docs:Object.keys(v).map(k=>snapOf(v[k],k))})},err)},
+      doc(id){const d=r.child(id);return{set:o=>d.set(o),update:o=>d.update(o),delete:()=>d.remove()}}}},
+    doc(path){const d=root.child(path);return{onSnapshot(cb,err){d.on('value',s=>cb(snapOf(s.val(),s.key)),err)},set:o=>d.set(o)}}
+  };
+}
+function subscribe(){
+  db.collection('cals').onSnapshot(snap=>{
+    const docs=snap.docs.map(x=>({id:x.id,...x.data()}));
+    const mine=docs.find(x=>x.id===myId);
+    const other=mode==='fb'?docs.find(x=>x.id===PEOPLE.find(p=>p!==myId)):docs.filter(x=>x.id!==myId).sort((a,b)=>(b.at||0)-(a.at||0))[0];
+    if(mode!=='fb'&&!mine&&other&&seats[0].name===other.name){seats[0].name=other.name==='JJ'?'Mar':'JJ';names[0]=seats[0].name;save()}
+    if(mine){const st=seats[0];st.name=mine.name||st.name;st.files=mine.files||0;st.demo=false;st.at=mine.at;if(!freshMine)st.items=(mine.items||[]).filter(Boolean).map(x=>({t:'',...x}))}
+    const otherName=mode==='fb'?PEOPLE.find(p=>p!==myId):'另一半';
+    if(other)seats[1]={name:other.name||otherName,items:(other.items||[]).filter(Boolean).map(x=>({t:'',...x})),files:other.files||0,demo:false,at:other.at,share:other.share};
+    else seats[1]={name:otherName,items:[],demo:false,waiting:true};
+    renderPeople();compute();
+  },()=>toast('讀取共用日曆失敗'));
+  db.doc('home/main').onSnapshot(s=>{const d=s.exists?s.data():null;if(!d)return;
+    if(d.photoData&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d.photoData))showPhoto(d.photoData);
+    else if(d.photo&&/^[\w-]+$/.test(d.photo))showPhoto('/_blob/'+d.photo)},()=>{});
+  db.collection('wishes').onSnapshot(snap=>{WISH=snap.docs.map(x=>({...x.data(),id:x.id}));renderWishes();render()},()=>toast('讀取許願池失敗'));
+}
+function startFirebase(room){
+  if(!window.firebase||!FB.databaseURL)return false;
+  try{const app=firebase.apps.length?firebase.app():firebase.initializeApp(FB);db=fbAdapter(app.database().ref('rooms/'+room))}catch(e){return false}
+  mode='fb';
+  let me=null;try{me=localStorage.getItem(KEY+'.me')}catch(e){}
+  if(!PEOPLE.includes(me)){askWho();return true}
+  beMe(me);return true;
+}
+function beMe(me){
+  myId=me;try{localStorage.setItem(KEY+'.me',me)}catch(e){}
+  seats[0]=demoSeat(0);seats[0].name=me;seats[1]={name:PEOPLE.find(p=>p!==me),items:[],demo:false,waiting:true};
+  names=[seats[0].name,seats[1].name];
+  shared=true;freshMine=false;setMode();renderPeople();compute();subscribe();
+}
+function askWho(){
+  $('#people').innerHTML=`<div class="person" style="grid-column:1/-1;text-align:center"><p class="who" style="margin:4px 0">你是誰？選一次就會記住</p>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">${PEOPLE.map(p=>`<button class="btn${p==='Mar'?' pink':''}" type="button" data-me="${p}">我是 ${p}</button>`).join('')}</div></div>`;
+  document.querySelectorAll('[data-me]').forEach(b=>b.addEventListener('click',()=>beMe(b.dataset.me)));
+  $('#mode').textContent='共用連結：先選你是誰。';
+}
 (async()=>{
+  await 0;
+  const room=getRoom();
+  if(room&&startFirebase(room))return;
   const timer=setTimeout(()=>{if(!shared)setMode()},10000);
   try{
     const c=window.claude;if(!c||!c.use){setMode();return}
@@ -395,24 +454,16 @@ async function saveMine(){
     if(!d||!u){setMode();return}
     db=d;myId=await u.id();if(!myId){setMode();return}
     try{const w=await u.can('data.write');if(w===false)canWrite=false}catch(e){}
-    shared=true;clearTimeout(timer);setMode();
-    db.collection('cals').onSnapshot(snap=>{
-      const docs=snap.docs.map(x=>({id:x.id,...x.data()}));
-      const mine=docs.find(x=>x.id===myId),other=docs.filter(x=>x.id!==myId).sort((a,b)=>(b.at||0)-(a.at||0))[0];
-      if(!mine&&other&&seats[0].name===other.name){seats[0].name=other.name==='JJ'?'Mar':'JJ';names[0]=seats[0].name;save()}
-      if(mine){const st=seats[0];st.name=mine.name||st.name;st.files=mine.files||0;st.demo=false;st.at=mine.at;if(!freshMine)st.items=(mine.items||[]).map(x=>({...x}))}
-      if(other)seats[1]={name:other.name||'另一半',items:(other.items||[]).map(x=>({...x})),files:other.files||0,demo:false,at:other.at,share:other.share};
-      else seats[1]={name:'另一半',items:[],demo:false,waiting:true};
-      renderPeople();compute();
-    },()=>toast('讀取共用日曆失敗'));
+    mode='claude';shared=true;clearTimeout(timer);setMode();
     try{assets=await c.use('assets')}catch(e){assets=null}
-    db.doc('home/main').onSnapshot(s=>{const d=s.exists?s.data():null;if(d&&d.photo&&/^[\w-]+$/.test(d.photo))showPhoto('/_blob/'+d.photo)},()=>{});
-    db.collection('wishes').onSnapshot(snap=>{WISH=snap.docs.map(x=>({...x.data(),id:x.id}));renderWishes();render()},()=>toast('讀取許願池失敗'));
+    subscribe();
   }catch(e){setMode()}
 })();
 function setMode(){
-  $('#mode').textContent=shared?(canWrite?'兩人共用中：你上傳的日曆和許願池，對方打開這個頁面就看得到。':'你目前只能看，請對方把你的權限改成可以互動。')
+  const sw=mode==='fb'?` 你是 ${esc(myId)}，<button class="linkbtn" type="button" id="swMe">換人</button>`:'';
+  $('#mode').innerHTML=shared?(canWrite?'兩人共用中：你上傳的日曆、許願池和合照，對方打開同一個連結就看得到。'+sw:'你目前只能看，請對方把你的權限改成可以互動。')
     :'目前是單機模式：資料只在這台裝置，兩份日曆都可以在這裡上傳。';
+  const b=$('#swMe');if(b)b.addEventListener('click',()=>{try{localStorage.removeItem(KEY+'.me')}catch(e){}location.reload()});
 }
 async function wSet(w){
   if(shared){try{await db.collection('wishes').doc(w.id).set(w)}catch(e){toast('沒有存成功，可能是沒有編輯權限')}return}
@@ -436,9 +487,8 @@ function renderPeople(){
         ${shared?`<span class="chip">${i?'對方':'你'}</span>`:''}</div>
       ${editable?`<label class="drop" id="drop${i}"><input type="file" id="file${i}" multiple accept=".ics,.zip,text/calendar,application/zip">
         <span>把${i&&!shared?'另一半':'你'}的 .ics 或 .zip 拖到這裡，或點一下選檔案</span></label>`
-        :`<div class="wait">${p.waiting?'對方還沒上傳。把這個頁面分享給他，請他打開後丟進自己的日曆檔。':`${esc(p.name)}的行程在下面時間軸的第二條（珊瑚色）${p.share?'':'。對方沒有分享行程名稱，只看得到忙碌時段'}`}</div>`}
+        :`<div class="wait">${p.waiting?'對方還沒上傳。把這個頁面分享給他，請他打開後丟進自己的日曆檔。':`${esc(p.name)}的行程在下面時間軸的第二條（珊瑚色）`}</div>`}
       <div class="status">${status}</div>
-      ${shared&&i===0?`<label class="small"><input type="checkbox" id="share" ${S.share?'checked':''}> 讓對方看到我的行程名稱</label>`:''}
     </div>`}).join('');
   seats.forEach((p,i)=>{
     const n=$('#name'+i);if(!n)return;
@@ -450,7 +500,6 @@ function renderPeople(){
     d.addEventListener('dragleave',()=>d.classList.remove('over'));
     d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');readFiles(i,[...e.dataTransfer.files])});
   });
-  const sh=$('#share');if(sh)sh.addEventListener('change',e=>{S.share=e.target.checked;save();if(!seats[0].demo)saveMine()});
   document.querySelectorAll('[data-clear]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.clear;const nm=seats[i].name;seats[i]=demoSeat(i);seats[i].name=nm;renderPeople();compute()}));
 }
 function renderLegend(){
@@ -597,13 +646,15 @@ function showPhoto(src){const im=$('#pimg');im.src=src;im.hidden=false;$('#ph').
 try{const p=localStorage.getItem(KEY+'.photo');if(p&&p.startsWith('data:image/'))showPhoto(p)}catch(e){}
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
   im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
-    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok({blob:b,url:c.toDataURL('image/jpeg',.85)}):no(),'image/jpeg',.85)};
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const sm=document.createElement('canvas'),k2=Math.min(1,900/Math.max(c.width,c.height));sm.width=Math.round(c.width*k2);sm.height=Math.round(c.height*k2);sm.getContext('2d').drawImage(c,0,0,sm.width,sm.height);
+    c.toBlob(b=>b?ok({blob:b,url:c.toDataURL('image/jpeg',.85),small:sm.toDataURL('image/jpeg',.8)}):no(),'image/jpeg',.85)};
   im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
 $('#pfile').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   let r;try{r=await shrink(f)}catch(_){toast('這張照片打不開，換成 JPG 或 PNG 試試');return}
   showPhoto(r.url);
-  if(shared&&assets){try{const a=await assets.upload(r.blob);await db.doc('home/main').set({photo:a.id,at:Date.now()});toast('合照換好了，對方也看得到')}catch(_){toast('照片沒有存成功，只在這台裝置顯示')}}
+  if(shared&&mode==='fb'){try{await db.doc('home/main').set({photoData:r.small,at:Date.now()});toast('合照換好了，對方也看得到')}catch(_){toast('照片沒有存成功')}}
+  else if(shared&&assets){try{const a=await assets.upload(r.blob);await db.doc('home/main').set({photo:a.id,at:Date.now()});toast('合照換好了，對方也看得到')}catch(_){toast('照片沒有存成功，只在這台裝置顯示')}}
   else{try{localStorage.setItem(KEY+'.photo',r.url);toast('合照存在這台裝置')}catch(_){toast('照片太大存不下，重新整理後會消失')}}
 });
 
