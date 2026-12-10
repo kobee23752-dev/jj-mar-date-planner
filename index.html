@@ -412,9 +412,9 @@ function subscribe(){
     const mine=docs.find(x=>x.id===myId);
     const other=mode==='fb'?docs.find(x=>x.id===PEOPLE.find(p=>p!==myId)):docs.filter(x=>x.id!==myId).sort((a,b)=>(b.at||0)-(a.at||0))[0];
     if(mode!=='fb'&&!mine&&other&&seats[0].name===other.name){seats[0].name=other.name==='JJ'?'Mar':'JJ';names[0]=seats[0].name;save()}
-    if(mine){const st=seats[0];st.name=mine.name||st.name;st.files=mine.files||0;st.demo=false;st.at=mine.at;if(!freshMine)st.items=(mine.items||[]).filter(Boolean).map(x=>({t:'',...x}))}
+    if(mine){const st=seats[0];st.name=mine.name||st.name;st.files=mine.files||0;st.demo=false;st.at=mine.at;st.auto=!!mine.auto;if(!freshMine)st.items=(mine.items||[]).filter(Boolean).map(x=>({t:'',...x}))}
     const otherName=mode==='fb'?PEOPLE.find(p=>p!==myId):'另一半';
-    if(other)seats[1]={name:other.name||otherName,items:(other.items||[]).filter(Boolean).map(x=>({t:'',...x})),files:other.files||0,demo:false,at:other.at,share:other.share};
+    if(other)seats[1]={name:other.name||otherName,items:(other.items||[]).filter(Boolean).map(x=>({t:'',...x})),files:other.files||0,demo:false,at:other.at,share:other.share,auto:!!other.auto};
     else seats[1]={name:otherName,items:[],demo:false,waiting:true};
     renderPeople();compute();
   },()=>toast('讀取共用日曆失敗'));
@@ -480,7 +480,7 @@ function renderPeople(){
   $('#people').innerHTML=seats.map((p,i)=>{
     const editable=!shared||i===0;
     const status=p.waiting?'':p.demo?'<span class="chip">目前是範例資料</span>'
-      :`<span class="chip ok">${p.files?p.files+' 個日曆、':''}${p.items.length} 筆行程</span>${p.at?`<span>更新於 ${new Date(p.at).getMonth()+1}/${new Date(p.at).getDate()}</span>`:''}${!shared?`<button class="linkbtn" type="button" data-clear="${i}">清除</button>`:''}`;
+      :`<span class="chip ok">${p.auto?'每小時自動同步・':''}${p.items.length} 筆行程</span>${p.at?`<span>更新於 ${new Date(p.at).getMonth()+1}/${new Date(p.at).getDate()} ${pad(new Date(p.at).getHours())}:${pad(new Date(p.at).getMinutes())}</span>`:''}${!shared?`<button class="linkbtn" type="button" data-clear="${i}">清除</button>`:''}`;
     return`<div class="person">
       <div class="top"><span class="dot" style="background:${COL[i]}"></span>
         ${editable?`<input type="text" id="name${i}" value="${esc(p.name)}" aria-label="名字" maxlength="12">`:`<span class="who">${esc(p.name)}</span>`}
