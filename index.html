@@ -196,6 +196,10 @@ h3{font-size:18px;margin:28px 0 12px}
   #list .card .t{font-size:20px}
   #list .card>:not(.d):not(.t):not(.l){grid-column:1/-1}
 }
+
+/* 時間刻度固定、每兩小時格線 */
+[data-view=free] .axis{position:sticky;top:65px;z-index:4;background:var(--bg);padding:8px 0 4px;margin-bottom:0;box-shadow:0 6px 8px -8px rgba(60,30,40,.35)}
+.gl{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,light-dark(rgba(80,50,60,.13),rgba(255,255,255,.12)) 0 1px,transparent 1px calc(200% / var(--h)))}
 </style>
 </head>
 <body>
@@ -636,7 +640,7 @@ function renderLanesOnly(){
     const wishes=aw.filter(w=>w.slot.e>D.ax[0]&&w.slot.s<D.ax[1]).map(w=>`<div class="wb" style="left:${L(w.slot.s)}%;width:${Wd(w.slot.s,w.slot.e)}%" title="${esc(w.t)}">${esc(w.t)}</div>`).join('');
     return`<div class="day"><div class="dl${D.wk?' wk':''}">${D.d.getMonth()+1}/${D.d.getDate()}<small>週${WD[D.d.getDay()]}</small></div>
       <div class="ln"><span>${esc(seats[0].name)}</span><span>${esc(seats[1].name)}</span><span>一起</span></div>
-      <div class="track"><div class="win" style="left:${L(D.win[0])}%;width:${Wd(D.win[0],D.win[1])}%"></div>
+      <div class="track" style="--h:${AX[1]-AX[0]}"><div class="win" style="left:${L(D.win[0])}%;width:${Wd(D.win[0],D.win[1])}%"></div><div class="gl"></div>
         <div class="lane">${lane(seats[0],0)}</div><div class="lane">${lane(seats[1],1)}</div>
         <div class="lane t">${D.slots.map(([s,e])=>`<div class="slot" style="left:${L(s)}%;width:${Wd(s,e)}%" title="${hm(s)}–${hm(e,s)}"><span>${hm(s)}–${hm(e,s)}</span></div>`).join('')}${wishes}</div>
       </div></div>`}).join('');
