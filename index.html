@@ -11,13 +11,13 @@
 <style>
 /* VOICE: 溫柔、輕鬆，像兩個人一起翻手帳
    IDEA: 兩張週計畫表並排，第三排是兩人都空白的地方，再把願望貼上去
-   PICTURE: 每天三條時間軸：藍色我、珊瑚色對方、黃色一起有空，排好的約會是粉紅標籤
-   COLOUR and TYPE: 白底、玫瑰粉頁首色帶，藍／珊瑚／陽光黃／粉紅；Zen Maru Gothic 圓體
+   PICTURE: 每天三條時間軸：陶土色 Mar、橄欖綠 JJ、黃色一起有空，排好的約會是粉紅標籤
+   COLOUR and TYPE: 白底、玫瑰粉頁首色帶，陶土／橄欖綠／陽光黃／粉紅；Zen Maru Gothic 圓體
    LAYOUT: 頁首兩人上傳卡，設定列，大時間軸，空檔清單，許願池 */
 :root{color-scheme:light dark;
   --bg:light-dark(#ffffff,#17121b);--ink:light-dark(#2b2231,#f4eff6);--mut:light-dark(#7a6c80,#ab9fb2);
   --band:light-dark(#ffe3df,#2c1a21);--card:light-dark(#ffffff,#211a26);--line:light-dark(#efe4ea,#362c3d);
-  --off:light-dark(#f4eff3,#1c161f);--a:#3b72e0;--b:#ff6f5e;--free:#ffc83a;--freeInk:#3a2a00;--wish:#e8457f}
+  --off:light-dark(#f4eff3,#1c161f);--a:#b86b4b;--b:#6e7a4c;--free:#ffc83a;--freeInk:#3a2a00;--wish:#e8457f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
@@ -557,7 +557,7 @@ function renderPeople(){
         ${shared?`<span class="chip">${i?'對方':'你'}</span>`:''}</div>
       ${editable?`<label class="drop" id="drop${i}"><input type="file" id="file${i}" multiple accept=".ics,.zip,text/calendar,application/zip">
         <span>把${i&&!shared?'另一半':'你'}的 .ics 或 .zip 拖到這裡，或點一下選檔案</span></label>`
-        :`<div class="wait">${p.waiting?'對方還沒上傳。把這個頁面分享給他，請他打開後丟進自己的日曆檔。':`${esc(p.name)}的行程在下面時間軸的第二條（珊瑚色）`}</div>`}
+        :`<div class="wait">${p.waiting?'對方還沒上傳。把這個頁面分享給他，請他打開後丟進自己的日曆檔。':`${esc(p.name)}的行程在下面時間軸的第二條（橄欖綠）`}</div>`}
       <div class="status">${status}</div>
     </div>`}).join('');
   seats.forEach((p,i)=>{
