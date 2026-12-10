@@ -210,10 +210,22 @@ h3{font-size:18px;margin:28px 0 12px}
 .gl{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,light-dark(rgba(80,50,60,.13),rgba(255,255,255,.12)) 0 1px,transparent 1px calc(200% / var(--h)))}
 
 /* 大事記 */
-.mform{display:grid;grid-template-columns:auto minmax(0,2fr) minmax(0,2fr) auto;gap:10px;margin:16px 0 4px}
+.mform{display:grid;grid-template-columns:auto minmax(0,2fr) minmax(0,2fr) auto auto;gap:10px;margin:16px 0 4px}
 .mform input{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-height:44px}
 .tl{position:relative;margin:8px 0 0 8px;padding-left:22px;border-left:3px solid var(--line)}
-.mi{position:relative;margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:3px}
+.mi{position:relative;margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:start}
+.mi .mb{display:grid;gap:3px;min-width:0}
+.mth{width:76px;height:76px;border-radius:10px;overflow:hidden;border:0;padding:0;background:var(--off);cursor:zoom-in;grid-row:1}
+.mth img{width:100%;height:100%;object-fit:cover;display:block}
+.mi.np{grid-template-columns:minmax(0,1fr)}
+.mi .mp{cursor:pointer;color:var(--mut);text-decoration:underline;font-size:14px}.mi .mp input,.mform .mfp input{display:none}
+.mform .mfp{display:flex;align-items:center;justify-content:center;gap:6px;border:1px dashed var(--line);border-radius:10px;padding:0 12px;min-height:44px;color:var(--mut);cursor:pointer;white-space:nowrap;font-size:15px}
+.mform .mfp.on{border-style:solid;border-color:var(--wish);color:var(--wish)}
+.viewer{position:fixed;inset:0;z-index:30;background:rgba(10,5,8,.92);display:flex;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));cursor:zoom-out}
+.viewer img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
+.viewer p{color:#fff;font-size:15px}
+.viewer button{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:24px;cursor:pointer}
+@media(max-width:600px){.mth{width:64px;height:64px}}
 .mi::before{content:"";position:absolute;left:-32px;top:16px;width:14px;height:14px;border-radius:50%;background:var(--wish);border:3px solid var(--bg)}
 .mi .md{font-size:14px;font-weight:700;color:var(--wish)}
 .mi .mt{font-size:19px;font-weight:900}
@@ -291,6 +303,7 @@ h3{font-size:18px;margin:28px 0 12px}
       <input type="date" id="md" aria-label="日期" required>
       <input id="mt" data-en-ph="Where we went, what we did" placeholder="去了哪裡、做了什麼" maxlength="60" aria-label="地點" required>
       <input id="mn" data-en-ph="Note or link (optional)" placeholder="備註或網址（選填）" maxlength="200" aria-label="備註">
+      <label class="mfp" id="mfpL"><input type="file" id="mfp" accept="image/*"><span id="mfpT" data-en="Add photo">加照片</span></label>
       <button class="btn pink" type="submit" data-en="Add">記下來</button>
     </form>
     <div id="ml"></div>
@@ -521,7 +534,7 @@ function fbAdapter(root){
     collection(name){const r=root.child(name);return{
       onSnapshot(cb,err){r.on('value',s=>{const v=s.val()||{};cb({docs:Object.keys(v).map(k=>snapOf(v[k],k))})},err)},
       doc(id){const d=r.child(id);return{set:o=>d.set(o),update:o=>d.update(o),delete:()=>d.remove()}}}},
-    doc(path){const d=root.child(path);return{onSnapshot(cb,err){d.on('value',s=>cb(snapOf(s.val(),s.key)),err)},set:o=>d.set(o)}}
+    doc(path){const d=root.child(path);return{onSnapshot(cb,err){d.on('value',s=>cb(snapOf(s.val(),s.key)),err)},set:o=>d.set(o),get:()=>d.once('value').then(s=>snapOf(s.val(),s.key))}}
   };
 }
 function subscribe(){
@@ -593,12 +606,40 @@ async function wDel(id){
   if(shared){try{await db.collection('wishes').doc(id).delete()}catch(e){toast(T('刪除失敗','Could not delete'))}return}
   WISH=WISH.filter(x=>x.id!==id);wLocal();
 }
+const JPG=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+function imgData(file,max,q,square){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{let sx=0,sy=0,sw=im.width,sh=im.height;if(square){const m=Math.min(sw,sh);sx=(sw-m)/2;sy=(sh-m)/2;sw=sh=m}
+    const k=Math.min(1,max/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);
+    c.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q))};
+  im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+let MPH={};try{MPH=JSON.parse(localStorage.getItem(KEY+'.mph')||'{}')}catch(e){}
+async function mPhoto(m,file){
+  let th,full;try{th=await imgData(file,240,.75,true);full=await imgData(file,1600,.82,false)}catch(_){toast(T('這張照片打不開，換成 JPG 或 PNG 試試','Cannot open this photo. Try a JPG or PNG.'));return}
+  if(shared&&mode==='fb'){try{await db.doc('mphoto/'+m.id).set({d:full});await mSet({...m,th})}catch(_){toast(T('照片沒有存成功','Photo was not saved'))}return}
+  if(shared){await mSet({...m,th,fp:full});return}
+  MPH[m.id]=full;try{localStorage.setItem(KEY+'.mph',JSON.stringify(MPH))}catch(_){toast(T('大圖存不下，重新整理後只剩縮圖','Full photo too large; only the thumbnail stays after reload'))}
+  await mSet({...m,th});
+}
+async function openPhoto(id){
+  const m=MEMO.find(x=>x.id===id);if(!m)return;
+  const v=document.createElement('div');v.className='viewer';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');
+  v.innerHTML=`<p>${T('載入中…','Loading…')}</p><button type="button" aria-label="${T('關閉','Close')}">×</button>`;
+  const close=()=>{v.remove();document.removeEventListener('keydown',esc1)},esc1=e=>{if(e.key==='Escape')close()};
+  v.addEventListener('click',close);document.addEventListener('keydown',esc1);document.body.appendChild(v);
+  let src=null;
+  try{if(mode==='fb'&&shared){const sn=await db.doc('mphoto/'+id).get();src=sn.exists?sn.data().d:null}else src=m.fp||MPH[id]||null}catch(_){}
+  if(!src||!JPG.test(src))src=m.th&&JPG.test(m.th)?m.th:null;
+  if(!v.isConnected)return;
+  if(!src){v.querySelector('p').textContent=T('找不到照片','Photo not found');return}
+  const im=new Image();im.alt=m.t||'';im.src=src;v.querySelector('p').replaceWith(im);
+}
 async function mSet(m){
   if(shared){try{await db.collection('memo').doc(m.id).set(m)}catch(e){toast(T('沒有存成功，可能是沒有編輯權限','Could not save. You may not have edit access.'))}return}
   const i=MEMO.findIndex(x=>x.id===m.id);if(i<0)MEMO.push(m);else MEMO[i]=m;mLocal();
 }
 async function mDel(id){
-  if(shared){try{await db.collection('memo').doc(id).delete()}catch(e){toast(T('刪除失敗','Could not delete'))}return}
+  if(shared){try{await db.collection('memo').doc(id).delete();if(mode==='fb')db.doc('mphoto/'+id).set(null).catch(()=>{})}catch(e){toast(T('刪除失敗','Could not delete'))}return}
+  delete MPH[id];try{localStorage.setItem(KEY+'.mph',JSON.stringify(MPH))}catch(_){}
   MEMO=MEMO.filter(x=>x.id!==id);mLocal();
 }
 function mLocal(){try{localStorage.setItem(KEY+'.m',JSON.stringify(MEMO))}catch(e){}renderMemo()}
@@ -611,9 +652,10 @@ function renderMemo(){
     const [y,mo,d]=m.d.split('-').map(Number),dt=new Date(y,mo-1,d),k=y+'-'+mo;
     if(k!==ym){ym=k;h+=`<p class="ym">${T(`${y} 年 ${mo} 月`,`${MON[mo-1]} ${y}`)}</p>`}
     const dn=Math.round((dt-new Date(2026,10,15))/864e5)+1;
-    h+=`<div class="mi"><div class="md">${T(`${mo}/${d}（${wd(dt.getDay())}）`,`${wd(dt.getDay())} ${mo}/${d}`)}${dn>0?T(`・第 ${dn} 天`,` · Day ${dn}`):''}</div>
+    const th=m.th&&JPG.test(m.th)?m.th:null;
+    h+=`<div class="mi${th?'':' np'}">${th?`<button type="button" class="mth" data-mview="${esc(m.id)}" aria-label="${T('看大圖','View photo')}"><img src="${th}" alt=""></button>`:''}<div class="mb"><div class="md">${T(`${mo}/${d}（${wd(dt.getDay())}）`,`${wd(dt.getDay())} ${mo}/${d}`)}${dn>0?T(`・第 ${dn} 天`,` · Day ${dn}`):''}</div>
       <div class="mt">${esc(m.t)}</div>${m.n?`<div>${linkify(m.n)}</div>`:''}
-      <div class="l">${m.by?T(esc(m.by)+' 記的',`Added by ${esc(m.by)}`):''} <button class="linkbtn" type="button" data-mdel="${esc(m.id)}">${confirmM===m.id?T('確定刪除？','Delete for sure?'):T('刪除','Delete')}</button></div></div>`;
+      <div class="l">${m.by?T(esc(m.by)+' 記的',`Added by ${esc(m.by)}`):''} <label class="mp">${th?T('換照片','Change photo'):T('加照片','Add photo')}<input type="file" accept="image/*" data-mph="${esc(m.id)}"></label> <button class="linkbtn" type="button" data-mdel="${esc(m.id)}">${confirmM===m.id?T('確定刪除？','Delete for sure?'):T('刪除','Delete')}</button></div></div></div>`;
   }
   $('#ml').innerHTML=h+'</div>';
 }
@@ -773,10 +815,15 @@ const todayStr=()=>`${T0.getFullYear()}-${pad(T0.getMonth()+1)}-${pad(T0.getDate
 $('#md').value=todayStr();
 $('#mf').addEventListener('submit',e=>{
   e.preventDefault();const t=$('#mt').value.trim(),d=$('#md').value;if(!t||!d)return;
-  mSet({id:uid(),d,t,n:$('#mn').value.trim(),by:seats[0].name,at:Date.now()});
-  $('#mt').value='';$('#mn').value='';toast(T('記下來了','Saved'));
+  const m={id:uid(),d,t,n:$('#mn').value.trim(),by:seats[0].name,at:Date.now()},f=mfFile;
+  mfFile=null;$('#mfpL').classList.remove('on');$('#mfpT').textContent=T('加照片','Add photo');
+  $('#mt').value='';$('#mn').value='';
+  if(f){toast(T('照片上傳中…','Uploading photo…'));mPhoto(m,f).then(()=>toast(T('記下來了','Saved')))}else{mSet(m);toast(T('記下來了','Saved'))}
 });
-$('#ml').addEventListener('click',e=>{const b=e.target.closest('[data-mdel]');if(!b)return;const id=b.dataset.mdel;
+$('#ml').addEventListener('change',e=>{const id=e.target.dataset.mph,f=e.target.files&&e.target.files[0];e.target.value='';const m=MEMO.find(x=>x.id===id);if(m&&f){toast(T('照片上傳中…','Uploading photo…'));mPhoto(m,f).then(()=>toast(T('照片放好了','Photo added')))}});
+let mfFile=null;
+$('#mfp').addEventListener('change',e=>{mfFile=e.target.files[0]||null;e.target.value='';$('#mfpL').classList.toggle('on',!!mfFile);$('#mfpT').textContent=mfFile?T('已選照片','Photo ready'):T('加照片','Add photo')});
+$('#ml').addEventListener('click',e=>{const v=e.target.closest('[data-mview]');if(v){openPhoto(v.dataset.mview);return}const b=e.target.closest('[data-mdel]');if(!b)return;const id=b.dataset.mdel;
   if(confirmM===id){confirmM=null;mDel(id)}else{confirmM=id;renderMemo()}});
 $('#wf').addEventListener('submit',e=>{
   e.preventDefault();const t=$('#wt').value.trim();if(!t)return;
