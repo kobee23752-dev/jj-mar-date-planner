@@ -44,6 +44,7 @@ main{padding:0 max(5vw,16px) 48px}
 .names span{color:var(--mut);font-weight:500;margin:0 .2em}
 .days{font-size:clamp(34px,6vw,64px);font-weight:900;line-height:1.05;margin:6px 0 10px;text-wrap:balance}
 .days b{font-size:1.6em;color:var(--wish);font-variant-numeric:tabular-nums}
+.ymd{margin:0 0 8px;font-size:clamp(20px,3vw,28px);font-weight:900;color:var(--ink);letter-spacing:.04em;font-variant-numeric:tabular-nums}.ymd b{color:var(--wish)}
 .since{margin:0;color:var(--mut)}
 .next{margin:14px 0 0;display:inline-block;background:var(--card);border-radius:99px;padding:6px 16px;font-weight:700}
 .sep{border:0;border-top:2px dashed light-dark(#f4c3c0,#4a2c36);margin:0 0 clamp(20px,3vw,32px)}
@@ -257,6 +258,7 @@ h3{font-size:18px;margin:28px 0 12px}
       </figure>
       <div>
         <p class="days" id="days0"></p>
+        <p class="ymd" id="ymd"></p>
         <p class="since" data-en="Together since Nov 15, 2026">2026.11.15（民國 115 年）開始</p>
       </div>
     </div>
@@ -883,6 +885,9 @@ let assets=null;
 })();
 let hasPhoto=false;
 function renderDays(){const n=Math.max(0,Math.round((T0-new Date(2026,10,15))/864e5)+1);
+  {const a=new Date(2026,10,15);let y=T0.getFullYear()-a.getFullYear(),m=T0.getMonth()-a.getMonth(),d=T0.getDate()-a.getDate();
+   if(d<0){m--;d+=new Date(T0.getFullYear(),T0.getMonth(),0).getDate()}if(m<0){y--;m+=12}if(y<0)y=m=d=0;
+   $('#ymd').innerHTML=`<b>${y}</b>Y <b>${m}</b>M <b>${d}</b>D`}
   $('#days0').innerHTML=T(`在一起第 <b id="dn">${n}</b> 天`,`Day <b id="dn">${n}</b> together`);
   $('#pbtnT').textContent=hasPhoto?T('換合照','Change photo'):T('放合照','Add photo')}
 function showPhoto(src){const im=$('#pimg');im.src=src;im.hidden=false;$('#ph').hidden=true;hasPhoto=true;renderDays()}
